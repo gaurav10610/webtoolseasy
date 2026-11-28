@@ -152,6 +152,38 @@ export class P2PPersistence {
   }
 
   /**
+   * Normalize a user-entered room code (trims whitespace, uppercases, preserves alphanumerics and dashes).
+   */
+  public static normalizeRoomCode(raw: string): string {
+    const cleaned = raw
+      .toUpperCase()
+      .trim()
+      .replace(/[^A-Z0-9-]/g, "")
+      .replace(/^-+|-+$/g, "");
+    return /[A-Z0-9]/.test(cleaned) ? cleaned : "";
+  }
+
+  /**
+   * Persist a stable per-tab peerId in sessionStorage so reloading the same browser tab
+   * reconnects cleanly as the same peer and evicts any half-closed zombie socket.
+   */
+  public static getOrCreateTabPeerId(app: "drop" | "beam" | "codepair"): string {
+    if (typeof window === "undefined") return `${app}_srv`;
+    const key = `${this.PREFIX}${app}_tab_peer_id`;
+    try {
+      const existing = window.sessionStorage.getItem(key);
+      if (existing && existing.length >= 4) {
+        return existing;
+      }
+      const created = `${app}_${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem(key, created);
+      return created;
+    } catch {
+      return `${app}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+  }
+
+  /**
    * Clear generic state
    */
   public static clearState(key: string): void {

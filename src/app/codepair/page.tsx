@@ -12,7 +12,6 @@ import { P2PPersistence } from "@/lib/p2p/p2pState";
 import { P2PConnectionHeader } from "@/components/p2p/P2PConnectionHeader";
 import {
   SupportedLanguageId,
-  LanguageInfo,
   LANGUAGE_REGISTRY,
   CODEPAIR_TEMPLATES,
   executeCodeInBrowser,
@@ -45,11 +44,10 @@ const MarkdownRenderer = dynamic(
 );
 
 function CodePairContent() {
-  const searchParams = useSearchParams();
+  useSearchParams();
 
   // Core connection state
   const [roomId, setRoomId] = useState<string>("");
-  const [joinInput, setJoinInput] = useState<string>("");
   const [status, setStatus] = useState<CodePairStatus>("disconnected");
   const [isRestoredSession, setIsRestoredSession] = useState<boolean>(false);
   const [partner, setPartner] = useState<{
@@ -61,11 +59,11 @@ function CodePairContent() {
   // Editor state
   const [language, setLanguage] = useState<SupportedLanguageId>("javascript");
   const [code, setCode] = useState<string>(CODEPAIR_TEMPLATES.javascript);
-  const [languageBuffers, setLanguageBuffers] = useState<Partial<Record<SupportedLanguageId, string>>>({});
   const languageBuffersRef = useRef<Partial<Record<SupportedLanguageId, string>>>({});
   const [theme, setTheme] = useState<"vs-dark" | "light">("vs-dark");
   const [showPreview, setShowPreview] = useState<boolean>(true);
   const [copyFeedback, setCopyFeedback] = useState<string>("");
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   // Compiler & Execution State
   const [isCompiling, setIsCompiling] = useState<boolean>(false);
@@ -97,15 +95,25 @@ function CodePairContent() {
   // Connect to room and sync state
   const connectToRoom = useCallback(
     (targetRoomId: string) => {
-      const codeClean = targetRoomId.toUpperCase().trim();
-      if (!codeClean) return;
+      const codeClean = P2PPersistence.normalizeRoomCode(targetRoomId);
+      if (codeClean.length < 3) {
+        setErrorMessage("Please enter a valid room code (at least 3 characters).");
+        return;
+      }
+      setErrorMessage("");
 
       if (
         clientRef.current &&
         clientRef.current.roomId === codeClean &&
         clientRef.current.status !== "disconnected" &&
-        clientRef.current.status !== "error"
+        clientRef.current.status !== "error" &&
+        clientRef.current.status !== "reconnecting"
       ) {
+        return;
+      }
+
+      if (clientRef.current && clientRef.current.roomId === codeClean) {
+        void clientRef.current.joinRoom(codeClean);
         return;
       }
 
@@ -114,9 +122,15 @@ function CodePairContent() {
       }
 
       const client = new CodePairClient(undefined, undefined, {
-        onStatusChange: (s) => setStatus(s),
+        onStatusChange: (s) => {
+          setStatus(s);
+          if (s === "connected") {
+            setErrorMessage("");
+          }
+        },
         onPeerConnected: (peer) => {
           setPartner(peer);
+          setErrorMessage("");
           setCopyFeedback(`Collaborator connected: ${peer.username}!`);
           setTimeout(() => setCopyFeedback(""), 4000);
         },
@@ -160,6 +174,7 @@ function CodePairContent() {
             } else {
               editorRef.current.setValue(newCode);
             }
+            codeRef.current = newCode;
             setCode(newCode);
             P2PPersistence.saveState("codepair_code", newCode);
             isRemoteChangeRef.current = false;
@@ -167,6 +182,7 @@ function CodePairContent() {
         },
         onRemoteLanguageChange: (newLang) => {
           const validLang = newLang as SupportedLanguageId;
+          languageRef.current = validLang;
           setLanguage(validLang);
           P2PPersistence.saveState("codepair_language", validLang);
 
@@ -184,7 +200,7 @@ function CodePairContent() {
           renderRemoteCursor(cursor);
         },
         onError: (err) => {
-          console.warn("CodePair warning:", err);
+          setErrorMessage(err);
         },
       });
 
@@ -197,7 +213,7 @@ function CodePairContent() {
       });
       P2PPersistence.syncUrl({ room: codeClean });
 
-      client.joinRoom(codeClean);
+      void client.joinRoom(codeClean);
     },
     []
   );
@@ -280,7 +296,6 @@ function CodePairContent() {
     }
 
     languageBuffersRef.current = buffers;
-    setLanguageBuffers(buffers);
     codeRef.current = initialCode;
     setCode(initialCode);
     P2PPersistence.saveState("codepair_lang_buffers", buffers);
@@ -338,7 +353,6 @@ function CodePairContent() {
       [currentLang]: isDefault ? undefined : nextCode,
     };
     languageBuffersRef.current = nextBuffers;
-    setLanguageBuffers(nextBuffers);
     P2PPersistence.saveState("codepair_lang_buffers", nextBuffers);
 
     if (isRemoteChangeRef.current) return;
@@ -428,7 +442,6 @@ function CodePairContent() {
     }
 
     languageBuffersRef.current = nextBuffers;
-    setLanguageBuffers(nextBuffers);
     P2PPersistence.saveState("codepair_lang_buffers", nextBuffers);
 
     // Determine code for newLang:
@@ -495,7 +508,6 @@ function CodePairContent() {
     const nextBuffers = { ...languageBuffersRef.current };
     delete nextBuffers[language];
     languageBuffersRef.current = nextBuffers;
-    setLanguageBuffers(nextBuffers);
     P2PPersistence.saveState("codepair_lang_buffers", nextBuffers);
 
     P2PPersistence.saveState("codepair_code", template);
@@ -595,7 +607,7 @@ function CodePairContent() {
   const isRunnable = Boolean(currentLangInfo?.canExecute);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-100px)] w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden shadow-xl font-sans">
+    <div className="flex flex-col min-h-[calc(100vh-100px)] md:h-[calc(100vh-100px)] w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden md:overflow-hidden shadow-xl font-sans">
       {/* Dynamic Cursor CSS */}
       <style jsx global>{`
         .codepair-remote-cursor {
@@ -622,9 +634,15 @@ function CodePairContent() {
         peerName={partner?.username}
         peerDetails={partner ? "Collaborator" : undefined}
         isRestoredSession={isRestoredSession}
+        diagnostics={clientRef.current?.getDiagnostics()}
         onNewRoom={handleCreateRoom}
         onLeaveRoom={handleLeaveRoom}
-        onReconnect={() => roomId && connectToRoom(roomId)}
+        onReconnect={() => {
+          if (roomId) {
+            setErrorMessage("");
+            void clientRef.current?.joinRoom(roomId);
+          }
+        }}
         onJoinRoom={connectToRoom}
         isSticky={false}
         className="rounded-t-2xl shrink-0"
@@ -779,10 +797,32 @@ function CodePairContent() {
         </div>
       )}
 
+      {/* Connection / Input Error Banner */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="bg-rose-600/95 text-white text-xs py-1.5 px-4 flex items-center justify-between gap-3 font-medium"
+        >
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage("")}
+            className="font-bold hover:opacity-80 cursor-pointer shrink-0"
+            aria-label="Dismiss error"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Main Workspace (Monaco Editor + Live Output / Sandbox) */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+      <div className="flex-1 flex flex-col md:flex-row md:overflow-hidden relative">
         {/* Monaco Code Editor Pane */}
-        <div className={`flex-1 h-full min-h-0 relative ${showPreview ? "md:w-1/2" : "w-full"}`}>
+        <div
+          className={`w-full min-h-[340px] h-[340px] md:h-full md:flex-1 md:min-h-0 relative ${
+            showPreview ? "md:w-1/2" : "md:w-full"
+          }`}
+        >
           <MonacoEditor
             height="100%"
             language={language}
@@ -809,7 +849,7 @@ function CodePairContent() {
 
         {/* Live Preview / Output Pane */}
         {showPreview && (
-          <div className="w-full md:w-1/2 h-full min-h-0 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col">
+          <div className="w-full min-h-[300px] h-[300px] md:w-1/2 md:h-full md:min-h-0 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col">
             {/* Output Header Tabs */}
             <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/95 border-b border-slate-800 text-xs text-slate-400 shrink-0">
               <div className="flex items-center gap-1.5">

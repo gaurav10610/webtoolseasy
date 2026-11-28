@@ -6,6 +6,8 @@
  * Synchronizes code deltas, cursor positions, selections, and language modes directly via RTCDataChannel.
  */
 
+import { P2PPersistence } from "@/lib/p2p/p2pState";
+
 const DEFAULT_SIGNALING_URL =
   process.env.NEXT_PUBLIC_SIGNALING_SERVER ||
   "wss://webtoolseasy-signaling.gaurav10610.workers.dev";
@@ -84,18 +86,63 @@ export class CodePairClient {
   private isManualLeave: boolean = false;
   private callbacks: CodePairCallbacks = {};
   private pingInterval: ReturnType<typeof setInterval> | null = null;
+  private lastError: string = "";
+  private cleanupNetworkListeners?: () => void;
 
   constructor(
     username?: string,
     userColor?: string,
     callbacks?: CodePairCallbacks
   ) {
-    this.peerId = `cp_${Math.random().toString(36).substring(2, 9)}`;
+    this.peerId = P2PPersistence.getOrCreateTabPeerId("codepair");
     this.username = username || `Dev_${Math.floor(100 + Math.random() * 900)}`;
     this.userColor = userColor || this.getRandomColor();
     if (callbacks) {
       this.callbacks = callbacks;
     }
+    this.attachNetworkListeners();
+  }
+
+  private attachNetworkListeners(): void {
+    if (typeof window === "undefined" || this.cleanupNetworkListeners) return;
+    const onOffline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.lastError = "Network offline — waiting for connection to resume.";
+        this.callbacks.onError?.(this.lastError);
+        if (this.status !== "connected") {
+          this.setStatus("reconnecting");
+        }
+      }
+    };
+    const onOnline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.reconnectAttempts = 0;
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+          void this.joinRoom(this.roomId);
+        } else if (this.pc && this.pc.iceConnectionState === "disconnected") {
+          try {
+            this.pc.restartIce();
+          } catch {}
+        }
+      }
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    this.cleanupNetworkListeners = () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }
+
+  public getDiagnostics() {
+    const wsStates = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+    return {
+      peerId: this.peerId || undefined,
+      wsState: this.ws ? wsStates[this.ws.readyState] || "UNKNOWN" : "CLOSED",
+      rtcState: this.pc?.connectionState || "none",
+      iceState: this.pc?.iceConnectionState || "none",
+      lastError: this.lastError || undefined,
+    };
   }
 
   private getRandomColor(): string {
@@ -132,8 +179,14 @@ export class CodePairClient {
   }
 
   public async joinRoom(roomId: string): Promise<void> {
-    this.roomId = roomId.toUpperCase().trim();
+    this.roomId = P2PPersistence.normalizeRoomCode(roomId);
+    if (!this.roomId) {
+      this.callbacks.onError?.("Please enter a valid room code.");
+      return;
+    }
     this.isManualLeave = false;
+    this.lastError = "";
+    this.attachNetworkListeners();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -152,21 +205,23 @@ export class CodePairClient {
 
     this.setStatus("connecting_signaling");
 
-    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${this.roomId}?peerId=${encodeURIComponent(
+    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${encodeURIComponent(this.roomId)}?peerId=${encodeURIComponent(
       this.peerId
     )}`;
 
     try {
       this.ws = new WebSocket(wsUrl);
     } catch (err) {
+      this.lastError = `Signaling connection failed: ${err}`;
       this.setStatus("error");
-      this.callbacks.onError?.(`Signaling connection failed: ${err}`);
+      this.callbacks.onError?.(this.lastError);
       this.scheduleReconnect();
       return;
     }
 
     this.ws.onopen = () => {
       this.reconnectAttempts = 0;
+      this.lastError = "";
       this.sendSignaling({
         type: "join",
         metadata: {
@@ -187,9 +242,12 @@ export class CodePairClient {
       }
     };
 
-    this.ws.onerror = (err) => {
+    this.ws.onerror = () => {
       if (!this.isManualLeave) {
-        console.warn("[CodePair WS Error]", err);
+        this.lastError = "Signaling connection interrupted — attempting reconnect.";
+        if (!(this.dataChannel && this.dataChannel.readyState === "open")) {
+          this.setStatus("reconnecting");
+        }
       }
     };
 
@@ -210,12 +268,22 @@ export class CodePairClient {
 
   private scheduleReconnect(): void {
     if (this.isManualLeave || !this.roomId) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.lastError = "Network offline — waiting for connection to resume.";
+      this.callbacks.onError?.(this.lastError);
+      if (!(this.dataChannel && this.dataChannel.readyState === "open")) {
+        this.setStatus("reconnecting");
+      }
+      return;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     if (this.reconnectAttempts >= 8) {
       console.warn("[CodePair] Max reconnect attempts reached.");
+      this.lastError = "Could not reach signaling server after multiple attempts. Click Reconnect to retry.";
+      this.callbacks.onError?.(this.lastError);
       this.setStatus("error");
       return;
     }
@@ -224,7 +292,7 @@ export class CodePairClient {
     this.reconnectTimer = setTimeout(() => {
       if (!this.isManualLeave && this.roomId) {
         console.log(`[CodePair] Reconnecting to room ${this.roomId} (attempt ${this.reconnectAttempts})...`);
-        this.joinRoom(this.roomId);
+        void this.joinRoom(this.roomId);
       }
     }, delay);
   }
@@ -255,21 +323,31 @@ export class CodePairClient {
         if (msg.peerId) {
           this.peerId = msg.peerId as string;
         }
-        this.setStatus("in_room");
+        if (!(this.dataChannel && this.dataChannel.readyState === "open")) {
+          this.setStatus("in_room");
+        }
         const peers = (msg.peers as Array<{ peerId: string }>) || [];
         if (peers.length > 0) {
-          // A peer is already waiting in this room: initiate WebRTC connection
-          this.remotePeerId = peers[0].peerId;
-          this.isInitiator = true;
-          this.setStatus("connecting_peer");
-          await this.initPeerConnection(true);
+          const hostPeerId = peers[0].peerId;
+          const alreadyOpen =
+            this.remotePeerId === hostPeerId &&
+            this.dataChannel?.readyState === "open";
+          if (!alreadyOpen) {
+            this.remotePeerId = hostPeerId;
+            this.isInitiator = true;
+            this.setStatus("connecting_peer");
+            await this.initPeerConnection(true);
+          }
         }
         break;
       }
 
       case "peer_joined": {
         const newPeerId = msg.peerId as string;
-        if (!this.remotePeerId && newPeerId !== this.peerId) {
+        if (newPeerId && newPeerId !== this.peerId) {
+          if (this.remotePeerId && this.remotePeerId !== newPeerId) {
+            this.handlePeerDisconnected();
+          }
           this.remotePeerId = newPeerId;
           this.isInitiator = false;
           this.setStatus("connecting_peer");
@@ -280,25 +358,38 @@ export class CodePairClient {
 
       case "signal": {
         const fromPeerId = msg.fromPeerId as string;
-        if (!this.remotePeerId) {
+        if (!this.remotePeerId || this.remotePeerId !== fromPeerId) {
           this.remotePeerId = fromPeerId;
         }
 
         const data = msg.data as { sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
         if (data.sdp) {
-          if (!this.pc) {
-            this.setStatus("connecting_peer");
-            await this.initPeerConnection(false);
+          if (data.sdp.type === "offer") {
+            this.isInitiator = false;
+            if (!this.pc || this.pc.signalingState !== "stable") {
+              this.setStatus("connecting_peer");
+              await this.initPeerConnection(false);
+            }
+          } else if (!this.pc) {
+            break;
           }
-          this.isSettingRemoteDescription = true;
-          await this.pc!.setRemoteDescription(new RTCSessionDescription(data.sdp));
-          this.isSettingRemoteDescription = false;
 
-          // Drain queued candidates
+          this.isSettingRemoteDescription = true;
+          try {
+            await this.pc!.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          } finally {
+            this.isSettingRemoteDescription = false;
+          }
+
+          // Drain queued candidates safely
           while (this.candidateQueue.length > 0) {
             const cand = this.candidateQueue.shift();
             if (cand && this.pc) {
-              await this.pc.addIceCandidate(new RTCIceCandidate(cand));
+              try {
+                await this.pc.addIceCandidate(new RTCIceCandidate(cand));
+              } catch (e) {
+                console.warn("[CodePair] Ignored stale queued ICE candidate", e);
+              }
             }
           }
 
@@ -309,12 +400,16 @@ export class CodePairClient {
               type: "signal",
               fromPeerId: this.peerId,
               targetPeerId: fromPeerId,
-              data: { sdp: answer },
+              data: { sdp: this.pc!.localDescription || answer },
             });
           }
         } else if (data.candidate) {
           if (this.pc && this.pc.remoteDescription && !this.isSettingRemoteDescription) {
-            await this.pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+            try {
+              await this.pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+            } catch (e) {
+              console.warn("[CodePair] Failed to add ICE candidate", e);
+            }
           } else {
             this.candidateQueue.push(data.candidate);
           }
@@ -330,8 +425,27 @@ export class CodePairClient {
   }
 
   private async initPeerConnection(isInitiator: boolean): Promise<void> {
+    this.candidateQueue = [];
+    this.isSettingRemoteDescription = false;
+    if (this.dataChannel) {
+      this.dataChannel.onopen = null;
+      this.dataChannel.onclose = null;
+      this.dataChannel.onmessage = null;
+      this.dataChannel.onerror = null;
+      try {
+        this.dataChannel.close();
+      } catch {}
+      this.dataChannel = null;
+    }
     if (this.pc) {
-      this.pc.close();
+      this.pc.onicecandidate = null;
+      this.pc.oniceconnectionstatechange = null;
+      this.pc.onconnectionstatechange = null;
+      this.pc.ondatachannel = null;
+      try {
+        this.pc.close();
+      } catch {}
+      this.pc = null;
     }
 
     this.pc = new RTCPeerConnection(RTC_CONFIG);
@@ -349,7 +463,11 @@ export class CodePairClient {
 
     this.pc.oniceconnectionstatechange = () => {
       if (!this.pc) return;
-      if (this.pc.iceConnectionState === "failed") {
+      if (this.pc.iceConnectionState === "disconnected") {
+        if (this.status === "connected") {
+          this.setStatus("reconnecting");
+        }
+      } else if (this.pc.iceConnectionState === "failed") {
         console.warn("[CodePair WebRTC] ICE connection failed, restarting ICE...");
         try {
           this.pc.restartIce();
@@ -359,14 +477,23 @@ export class CodePairClient {
 
     this.pc.onconnectionstatechange = () => {
       if (!this.pc) return;
-      console.log(`[CodePair WebRTC] Connection state: ${this.pc.connectionState}`);
-      if (this.pc.connectionState === "disconnected" || this.pc.connectionState === "failed") {
+      const state = this.pc.connectionState;
+      console.log(`[CodePair WebRTC] Connection state: ${state}`);
+      if (state === "connected" && this.dataChannel?.readyState === "open") {
+        this.setStatus("connected");
+      } else if (state === "disconnected") {
+        if (this.status === "connected" || this.status === "connecting_peer") {
+          this.setStatus("reconnecting");
+          try {
+            this.pc.restartIce();
+          } catch {}
+        }
+      } else if (state === "failed" || state === "closed") {
         this.handlePeerDisconnected();
       }
     };
 
     if (isInitiator) {
-      // Create DataChannel
       this.dataChannel = this.pc.createDataChannel("codepair_sync", {
         ordered: true,
       });
@@ -378,7 +505,7 @@ export class CodePairClient {
         type: "signal",
         fromPeerId: this.peerId,
         targetPeerId: this.remotePeerId!,
-        data: { sdp: offer },
+        data: { sdp: this.pc.localDescription || offer },
       });
     } else {
       this.pc.ondatachannel = (event) => {
@@ -401,7 +528,7 @@ export class CodePairClient {
         color: this.userColor,
       });
 
-      // Request document sync if we joined an existing host
+      // Only the newly joining peer requests document state from the host
       if (this.isInitiator) {
         this.sendData({ type: "DOC_SYNC_REQ" });
       }
@@ -446,15 +573,17 @@ export class CodePairClient {
           username: msg.username,
           color: msg.color,
         });
-        // Proactively send current document to newly connected peer
-        const currentDoc = this.callbacks.onDocSyncRequired?.();
-        if (currentDoc && currentDoc.code) {
-          this.sendData({
-            type: "DOC_SYNC_RES",
-            code: currentDoc.code,
-            language: currentDoc.language,
-            version: currentDoc.version,
-          });
+        // Wait for DOC_SYNC_REQ from newly joining initiator; only host proactively pushes if needed
+        if (!this.isInitiator) {
+          const currentDoc = this.callbacks.onDocSyncRequired?.();
+          if (currentDoc && currentDoc.code) {
+            this.sendData({
+              type: "DOC_SYNC_RES",
+              code: currentDoc.code,
+              language: currentDoc.language,
+              version: currentDoc.version,
+            });
+          }
         }
         break;
       }
@@ -497,9 +626,31 @@ export class CodePairClient {
   }
 
   private handlePeerDisconnected(): void {
-    this.dataChannel = null;
+    if (this.dataChannel) {
+      this.dataChannel.onopen = null;
+      this.dataChannel.onclose = null;
+      this.dataChannel.onmessage = null;
+      this.dataChannel.onerror = null;
+      try {
+        this.dataChannel.close();
+      } catch {}
+      this.dataChannel = null;
+    }
+    if (this.pc) {
+      this.pc.onicecandidate = null;
+      this.pc.oniceconnectionstatechange = null;
+      this.pc.onconnectionstatechange = null;
+      this.pc.ondatachannel = null;
+      try {
+        this.pc.close();
+      } catch {}
+      this.pc = null;
+    }
+    this.candidateQueue = [];
     this.remotePeerId = null;
-    this.setStatus(this.ws && this.ws.readyState === WebSocket.OPEN ? "in_room" : "disconnected");
+    if (!this.isManualLeave) {
+      this.setStatus(this.ws && this.ws.readyState === WebSocket.OPEN ? "in_room" : "reconnecting");
+    }
     this.callbacks.onPeerDisconnected?.();
   }
 
@@ -537,6 +688,8 @@ export class CodePairClient {
 
   public leaveRoom(): void {
     this.isManualLeave = true;
+    this.cleanupNetworkListeners?.();
+    this.cleanupNetworkListeners = undefined;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;

@@ -1,5 +1,6 @@
-import { BeamControlMessage, BeamPeerMetadata, BeamRole, BeamStatus, CaptureSource, StreamQuality } from "./types";
+import { BeamControlMessage, BeamPeerMetadata, BeamRole, BeamStatus, StreamQuality } from "./types";
 import { SignalingMessage } from "../dropstream/types";
+import { P2PPersistence } from "@/lib/p2p/p2pState";
 
 const DEFAULT_SIGNALING_URL =
   process.env.NEXT_PUBLIC_SIGNALING_URL || "wss://webtoolseasy-signaling.gaurav10610.workers.dev";
@@ -20,7 +21,9 @@ const RTC_CONFIG: RTCConfiguration = {
 export interface BeamClientCallbacks {
   onStatusChange?: (status: BeamStatus) => void;
   onRoomJoined?: (roomId: string, peerId: string) => void;
-  onRemoteStream?: (stream: MediaStream) => void;
+  onRemoteStream?: (stream: MediaStream | null) => void;
+  onPeerLeft?: () => void;
+  onLocalStreamEnded?: () => void;
   onTallyChange?: (onAir: boolean) => void;
   onError?: (err: string) => void;
 }
@@ -39,9 +42,11 @@ export class BeamClient {
   public remoteStream: MediaStream | null = null;
 
   private currentFacingMode: "user" | "environment" = "environment";
+  private currentQuality: StreamQuality = "1080p30";
   private isTorchOn: boolean = false;
   private isAudioMuted: boolean = false;
   private isOnAir: boolean = false;
+  private lastError: string = "";
 
   private callbacks: BeamClientCallbacks = {};
   private candidateQueue: RTCIceCandidateInit[] = [];
@@ -51,12 +56,56 @@ export class BeamClient {
   private isManualLeave: boolean = false;
   private targetPeerId: string | null = null;
   private pingInterval: number | null = null;
+  private cleanupNetworkListeners?: () => void;
 
   constructor(role: BeamRole = "sender", callbacks?: BeamClientCallbacks) {
     this.role = role;
     if (callbacks) {
       this.callbacks = callbacks;
     }
+    this.attachNetworkListeners();
+  }
+
+  private attachNetworkListeners(): void {
+    if (typeof window === "undefined" || this.cleanupNetworkListeners) return;
+    const onOffline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.lastError = "Network offline — waiting for connection to resume.";
+        this.callbacks.onError?.(this.lastError);
+        if (this.status !== "streaming") {
+          this.setStatus("reconnecting");
+        }
+      }
+    };
+    const onOnline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.reconnectAttempts = 0;
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+          void this.joinRoom(this.roomId, this.peerId || undefined);
+        } else if (this.pc && this.pc.iceConnectionState === "disconnected") {
+          try {
+            this.pc.restartIce();
+          } catch {}
+        }
+      }
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    this.cleanupNetworkListeners = () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }
+
+  public getDiagnostics() {
+    const wsStates = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+    return {
+      peerId: this.peerId || undefined,
+      wsState: this.ws ? wsStates[this.ws.readyState] || "UNKNOWN" : "CLOSED",
+      rtcState: this.pc?.connectionState || "none",
+      iceState: this.pc?.iceConnectionState || "none",
+      lastError: this.lastError || undefined,
+    };
   }
 
   public setCallbacks(callbacks: BeamClientCallbacks): void {
@@ -68,6 +117,21 @@ export class BeamClient {
     this.callbacks.onStatusChange?.(status);
   }
 
+  private watchLocalTracksEnded(stream: MediaStream): void {
+    stream.getVideoTracks().forEach((track) => {
+      track.onended = () => {
+        if (this.localStream === stream) {
+          this.stopMedia();
+          this.setTally(false);
+          if (this.roomId) {
+            this.setStatus("in_room");
+          }
+          this.callbacks.onLocalStreamEnded?.();
+        }
+      };
+    });
+  }
+
   // Camera Management
   public async startCamera(
     facingMode: "user" | "environment" = "environment",
@@ -75,6 +139,7 @@ export class BeamClient {
   ): Promise<MediaStream> {
     this.stopMedia();
     this.currentFacingMode = facingMode;
+    this.currentQuality = quality;
 
     const videoConstraints: MediaTrackConstraints = {
       facingMode: { ideal: facingMode },
@@ -92,9 +157,13 @@ export class BeamClient {
       videoConstraints.width = { ideal: 1280 };
       videoConstraints.height = { ideal: 720 };
       videoConstraints.frameRate = { ideal: 60 };
-    } else {
+    } else if (quality === "720p30") {
       videoConstraints.width = { ideal: 1280 };
       videoConstraints.height = { ideal: 720 };
+      videoConstraints.frameRate = { ideal: 30 };
+    } else {
+      videoConstraints.width = { ideal: 854 };
+      videoConstraints.height = { ideal: 480 };
       videoConstraints.frameRate = { ideal: 30 };
     }
 
@@ -136,7 +205,14 @@ export class BeamClient {
       }
     }
 
+    if (this.isAudioMuted) {
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = false;
+      });
+    }
+
     this.localStream = stream;
+    this.watchLocalTracksEnded(stream);
     this.attachLocalTracks();
     if (this.targetPeerId && this.role === "sender") {
       this.initiatePeerConnection(this.targetPeerId, true).catch(() => {});
@@ -146,7 +222,7 @@ export class BeamClient {
 
   public async switchCamera(): Promise<MediaStream> {
     this.currentFacingMode = this.currentFacingMode === "user" ? "environment" : "user";
-    return this.startCamera(this.currentFacingMode);
+    return this.startCamera(this.currentFacingMode, this.currentQuality);
   }
 
   public async toggleTorch(): Promise<boolean> {
@@ -167,13 +243,21 @@ export class BeamClient {
     }
   }
 
-  public async startScreenShare(): Promise<MediaStream> {
+  public async startScreenShare(quality: StreamQuality = this.currentQuality): Promise<MediaStream> {
     this.stopMedia();
+    this.currentQuality = quality;
+    const targetFps = quality.endsWith("60") ? 60 : 30;
     const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 60 } },
+      video: { frameRate: { ideal: targetFps } },
       audio: true,
     });
+    if (this.isAudioMuted) {
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = false;
+      });
+    }
     this.localStream = stream;
+    this.watchLocalTracksEnded(stream);
     this.attachLocalTracks();
     if (this.targetPeerId && this.role === "sender") {
       this.initiatePeerConnection(this.targetPeerId, true).catch(() => {});
@@ -182,7 +266,7 @@ export class BeamClient {
   }
 
   public toggleAudio(): boolean {
-    if (!this.localStream) return false;
+    if (!this.localStream) return !this.isAudioMuted;
     const audioTrack = this.localStream.getAudioTracks()[0];
     if (audioTrack) {
       audioTrack.enabled = !audioTrack.enabled;
@@ -193,7 +277,10 @@ export class BeamClient {
 
   public stopMedia(): void {
     if (this.localStream) {
-      this.localStream.getTracks().forEach((track) => track.stop());
+      this.localStream.getTracks().forEach((track) => {
+        track.onended = null;
+        track.stop();
+      });
       this.localStream = null;
     }
     this.isTorchOn = false;
@@ -201,8 +288,14 @@ export class BeamClient {
 
   // Connect to Signaling Room
   public async joinRoom(roomId: string, customPeerId?: string): Promise<void> {
-    this.roomId = roomId.toUpperCase().trim();
+    this.roomId = P2PPersistence.normalizeRoomCode(roomId);
+    if (!this.roomId) {
+      this.callbacks.onError?.("Please enter a valid room code.");
+      return;
+    }
     this.isManualLeave = false;
+    this.lastError = "";
+    this.attachNetworkListeners();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -219,23 +312,26 @@ export class BeamClient {
       this.ws = null;
     }
 
+    const stablePeerId =
+      customPeerId || this.peerId || P2PPersistence.getOrCreateTabPeerId("beam");
+    this.peerId = stablePeerId;
     this.setStatus("connecting_signaling");
 
-    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${this.roomId}${
-      customPeerId ? `?peerId=${encodeURIComponent(customPeerId)}` : ""
-    }`;
+    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${encodeURIComponent(this.roomId)}?peerId=${encodeURIComponent(stablePeerId)}`;
 
     try {
       this.ws = new WebSocket(wsUrl);
     } catch (err) {
+      this.lastError = `WebSocket connection error: ${err}`;
       this.setStatus("error");
-      this.callbacks.onError?.(`WebSocket connection error: ${err}`);
+      this.callbacks.onError?.(this.lastError);
       this.scheduleReconnect();
       return;
     }
 
     this.ws.onopen = () => {
       this.reconnectAttempts = 0;
+      this.lastError = "";
       const metadata: BeamPeerMetadata = {
         peerId: this.peerId,
         role: this.role,
@@ -259,7 +355,10 @@ export class BeamClient {
 
     this.ws.onerror = () => {
       if (!this.isManualLeave) {
-        console.warn("[BeamSuite WS Warning] Signaling connection dropped, will reconnect on close");
+        this.lastError = "Signaling connection interrupted — attempting reconnect.";
+        if (this.status !== "streaming") {
+          this.setStatus("reconnecting");
+        }
       }
     };
 
@@ -278,12 +377,22 @@ export class BeamClient {
 
   private scheduleReconnect(): void {
     if (this.isManualLeave || !this.roomId) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.lastError = "Network offline — waiting for connection to resume.";
+      this.callbacks.onError?.(this.lastError);
+      if (this.status !== "streaming") {
+        this.setStatus("reconnecting");
+      }
+      return;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     if (this.reconnectAttempts >= 8) {
       console.warn("[BeamSuite] Max reconnect attempts reached.");
+      this.lastError = "Could not reach signaling server after multiple attempts. Click Reconnect to retry.";
+      this.callbacks.onError?.(this.lastError);
       this.setStatus("error");
       return;
     }
@@ -292,7 +401,7 @@ export class BeamClient {
     this.reconnectTimer = setTimeout(() => {
       if (!this.isManualLeave && this.roomId) {
         console.log(`[BeamSuite] Reconnecting to room ${this.roomId} (attempt ${this.reconnectAttempts})...`);
-        this.joinRoom(this.roomId, this.peerId || undefined);
+        void this.joinRoom(this.roomId, this.peerId || undefined);
       }
     }, delay);
   }
@@ -322,15 +431,20 @@ export class BeamClient {
   private async handleSignalingMessage(msg: SignalingMessage): Promise<void> {
     switch (msg.type) {
       case "welcome":
-        this.peerId = msg.peerId || "";
-        this.setStatus("in_room");
+        this.peerId = msg.peerId || this.peerId;
+        if (this.status !== "streaming") {
+          this.setStatus("in_room");
+        }
         this.callbacks.onRoomJoined?.(this.roomId, this.peerId);
 
         // If other peers are in the room and I am the Sender, initiate the MediaStream Offer
         if (msg.peers && msg.peers.length > 0) {
           const targetPeer = msg.peers[0];
+          const sameTarget =
+            this.targetPeerId === targetPeer.peerId &&
+            this.pc?.connectionState === "connected";
           this.targetPeerId = targetPeer.peerId;
-          if (this.role === "sender") {
+          if (this.role === "sender" && !sameTarget) {
             await this.initiatePeerConnection(targetPeer.peerId, true);
           }
         }
@@ -348,9 +462,12 @@ export class BeamClient {
 
       case "peer_left":
         this.targetPeerId = null;
+        this.remoteStream = null;
         this.cleanupPeerConnection();
         this.setStatus("in_room");
         this.setTally(false);
+        this.callbacks.onRemoteStream?.(null);
+        this.callbacks.onPeerLeft?.();
         break;
 
       case "signal":
@@ -364,6 +481,7 @@ export class BeamClient {
   private async initiatePeerConnection(targetPeerId: string, isInitiator: boolean): Promise<void> {
     this.setStatus("connecting_peer");
     this.cleanupPeerConnection();
+    this.isSettingRemoteDescription = false;
 
     this.pc = new RTCPeerConnection(RTC_CONFIG);
 
@@ -379,7 +497,11 @@ export class BeamClient {
 
     this.pc.oniceconnectionstatechange = () => {
       if (!this.pc) return;
-      if (this.pc.iceConnectionState === "failed") {
+      if (this.pc.iceConnectionState === "disconnected") {
+        if (this.status === "streaming") {
+          this.setStatus("reconnecting");
+        }
+      } else if (this.pc.iceConnectionState === "failed") {
         console.warn("[BeamSuite WebRTC] ICE connection failed, attempting ICE restart...");
         try {
           this.pc.restartIce();
@@ -389,17 +511,30 @@ export class BeamClient {
 
     this.pc.onconnectionstatechange = () => {
       if (!this.pc) return;
-      console.log(`[BeamSuite WebRTC] Connection state: ${this.pc.connectionState}`);
-      if (this.pc.connectionState === "connected") {
-        this.setStatus("streaming");
-        if (this.role === "receiver") {
-          this.setTally(true);
+      const state = this.pc.connectionState;
+      console.log(`[BeamSuite WebRTC] Connection state: ${state}`);
+      if (state === "connected") {
+        const hasSenderMedia = this.role === "sender" && Boolean(this.localStream);
+        const hasReceiverTracks =
+          this.role === "receiver" &&
+          Boolean(this.remoteStream && this.remoteStream.getTracks().length > 0);
+        if (hasSenderMedia || hasReceiverTracks) {
+          this.setStatus("streaming");
+          if (this.role === "receiver") {
+            this.setTally(true);
+          }
+        } else {
+          // Paired via WebRTC control channel cleanly, waiting for sender camera/screen tracks
+          this.setStatus("in_room");
         }
-      } else if (
-        this.pc.connectionState === "disconnected" ||
-        this.pc.connectionState === "failed" ||
-        this.pc.connectionState === "closed"
-      ) {
+      } else if (state === "disconnected") {
+        this.setStatus("reconnecting");
+        try {
+          this.pc.restartIce();
+        } catch {}
+      } else if (state === "failed" || state === "closed") {
+        this.remoteStream = null;
+        this.callbacks.onRemoteStream?.(null);
         this.setStatus("in_room");
         this.setTally(false);
       }
@@ -441,11 +576,13 @@ export class BeamClient {
         console.log(`[BeamSuite WebRTC] track unmuted: kind=${event.track.kind}`);
         if (this.remoteStream) {
           this.setStatus("streaming");
+          this.setTally(true);
           this.callbacks.onRemoteStream?.(this.remoteStream);
         }
       };
 
       this.setStatus("streaming");
+      this.setTally(true);
       if (this.remoteStream) {
         this.callbacks.onRemoteStream?.(this.remoteStream);
       }
@@ -478,7 +615,12 @@ export class BeamClient {
       if (signalData.sdp.type === "offer") {
         await this.initiatePeerConnection(fromPeerId, false);
         if (!this.pc) return;
-        await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+        this.isSettingRemoteDescription = true;
+        try {
+          await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+        } finally {
+          this.isSettingRemoteDescription = false;
+        }
         await this.drainCandidateQueue();
 
         const answer = await this.pc.createAnswer();
@@ -490,12 +632,22 @@ export class BeamClient {
         });
       } else if (signalData.sdp.type === "answer") {
         if (this.pc) {
-          await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+          this.isSettingRemoteDescription = true;
+          try {
+            await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+          } finally {
+            this.isSettingRemoteDescription = false;
+          }
           await this.drainCandidateQueue();
         }
       }
     } else if (signalData.candidate) {
-      if (this.pc && this.pc.remoteDescription && this.pc.remoteDescription.type) {
+      if (
+        this.pc &&
+        this.pc.remoteDescription &&
+        this.pc.remoteDescription.type &&
+        !this.isSettingRemoteDescription
+      ) {
         try {
           await this.pc.addIceCandidate(new RTCIceCandidate(signalData.candidate));
         } catch (e) {
@@ -523,7 +675,7 @@ export class BeamClient {
 
   private setupControlChannel(dc: RTCDataChannel): void {
     dc.onopen = () => {
-      if (this.role === "receiver") {
+      if (this.role === "receiver" && this.remoteStream && this.remoteStream.getTracks().length > 0) {
         this.sendControlMessage({ type: "tally", onAir: true });
       }
     };
@@ -555,7 +707,7 @@ export class BeamClient {
     this.localStream.getTracks().forEach((track) => {
       const existingSender = senders.find((s) => s.track?.kind === track.kind);
       if (existingSender) {
-        existingSender.replaceTrack(track);
+        void existingSender.replaceTrack(track);
       } else {
         if (this.pc && this.localStream) {
           this.pc.addTrack(track, this.localStream);
@@ -566,6 +718,8 @@ export class BeamClient {
 
   public leaveRoom(): void {
     this.isManualLeave = true;
+    this.cleanupNetworkListeners?.();
+    this.cleanupNetworkListeners = undefined;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -585,6 +739,7 @@ export class BeamClient {
     }
     this.setStatus("disconnected");
     this.remoteStream = null;
+    this.callbacks.onRemoteStream?.(null);
     this.setTally(false);
   }
 

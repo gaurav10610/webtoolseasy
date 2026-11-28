@@ -4,6 +4,14 @@ import React, { useState } from "react";
 import QRCode from "qrcode";
 import { UniformConnectionStatus } from "@/lib/p2p/p2pState";
 
+export interface P2PDiagnosticsInfo {
+  peerId?: string;
+  wsState?: string;
+  rtcState?: string;
+  iceState?: string;
+  lastError?: string;
+}
+
 export interface P2PConnectionHeaderProps {
   appName: string;
   appBadge?: string;
@@ -13,6 +21,7 @@ export interface P2PConnectionHeaderProps {
   peerName?: string;
   peerDetails?: string;
   isRestoredSession?: boolean;
+  diagnostics?: P2PDiagnosticsInfo;
   onNewRoom?: () => void;
   onLeaveRoom?: () => void;
   onReconnect?: () => void;
@@ -32,6 +41,7 @@ export function P2PConnectionHeader({
   peerName,
   peerDetails,
   isRestoredSession = false,
+  diagnostics,
   onNewRoom,
   onLeaveRoom,
   onReconnect,
@@ -310,12 +320,13 @@ export function P2PConnectionHeader({
                 </svg>
               </button>
 
-              {/* Reconnect button if disconnected or error */}
-              {(status === "error" || status === "disconnected") && onReconnect && (
+              {/* Reconnect button if disconnected, reconnecting, or error */}
+              {(status === "error" || status === "disconnected" || status === "reconnecting") && onReconnect && (
                 <button
                   type="button"
                   onClick={onReconnect}
                   className="h-8 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 active:scale-95 transition cursor-pointer"
+                  title="Force fresh signaling & WebRTC reconnection"
                 >
                   <svg
                     className="w-3.5 h-3.5"
@@ -410,19 +421,33 @@ export function P2PConnectionHeader({
       {showDiagnostics && (
         <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>
-                <strong>Signaling:</strong> Cloudflare Worker WebSocket
+                <strong>Signaling:</strong>{" "}
+                {diagnostics?.wsState || "Cloudflare Worker WebSocket"}
               </span>
               <span>
-                <strong>Transport:</strong> WebRTC Direct DataChannel / MediaStream
+                <strong>WebRTC:</strong>{" "}
+                {diagnostics?.rtcState || "Direct DataChannel / MediaStream"}
               </span>
+              {diagnostics?.iceState && (
+                <span>
+                  <strong>ICE:</strong> {diagnostics.iceState}
+                </span>
+              )}
+              {diagnostics?.peerId && (
+                <span className="font-mono text-[11px] text-slate-500">
+                  <strong>ID:</strong> {diagnostics.peerId}
+                </span>
+              )}
               <span>
                 <strong>Encryption:</strong> DTLS / SRTP End-to-End
               </span>
-              <span>
-                <strong>Zero-Cloud:</strong> Yes (In-Memory / P2P)
-              </span>
+              {diagnostics?.lastError && (
+                <span className="text-rose-600 dark:text-rose-400 font-medium">
+                  <strong>Last Issue:</strong> {diagnostics.lastError}
+                </span>
+              )}
             </div>
             <button
               type="button"

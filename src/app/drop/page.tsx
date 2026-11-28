@@ -35,10 +35,15 @@ export default function DropStreamPage() {
   const clientRef = useRef<DropStreamClient | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fileQueueRef = useRef<FileItem[]>(fileQueue);
+  const roomIdRef = useRef<string>(roomId);
 
   useEffect(() => {
     fileQueueRef.current = fileQueue;
   }, [fileQueue]);
+
+  useEffect(() => {
+    roomIdRef.current = roomId;
+  }, [roomId]);
 
   const generateQrCode = async (id: string) => {
     try {
@@ -59,21 +64,43 @@ export default function DropStreamPage() {
 
   // Initialize DropStream Client & restore session from browser memory
   useEffect(() => {
-    // 1. Restore chat messages from storage
-    const savedChat = P2PPersistence.loadState<Array<{ from: string; text: string; timestamp: number }>>("dropstream_chat");
-    if (savedChat && savedChat.length > 0) {
-      setChatMessages(savedChat);
+    const params = new URLSearchParams(window.location.search);
+    const roomFromUrl = params.get("room");
+    const savedSession = P2PPersistence.loadSession("drop");
+
+    const targetRoom = roomFromUrl || savedSession?.roomId || "";
+    const initialCleanRoom = targetRoom
+      ? P2PPersistence.normalizeRoomCode(targetRoom)
+      : "";
+
+    // Load room-scoped notes if joining/restoring an active room
+    if (initialCleanRoom) {
+      const savedChat = P2PPersistence.loadState<
+        Array<{ from: string; text: string; timestamp: number }>
+      >(`dropstream_chat_${initialCleanRoom}`);
+      if (savedChat && savedChat.length > 0) {
+        setChatMessages(savedChat);
+      }
     }
 
     const client = new DropStreamClient({
-      onStatusChange: (newStatus) => setStatus(newStatus),
+      onStatusChange: (newStatus) => {
+        setStatus(newStatus);
+        if (newStatus === "connected") {
+          setErrorMessage("");
+        }
+      },
       onRoomJoined: (id) => {
         setRoomId(id);
+        roomIdRef.current = id;
         generateQrCode(id);
         P2PPersistence.saveSession("drop", { roomId: id });
         P2PPersistence.syncUrl({ room: id });
       },
-      onPeerConnected: (peer) => setRemotePeer(peer),
+      onPeerConnected: (peer) => {
+        setRemotePeer(peer);
+        setErrorMessage("");
+      },
       onPeerDisconnected: () => {
         setRemotePeer(null);
       },
@@ -81,7 +108,9 @@ export default function DropStreamPage() {
       onChatMessage: (msg) => {
         setChatMessages((prev) => {
           const updated = [...prev, msg];
-          P2PPersistence.saveState("dropstream_chat", updated);
+          if (roomIdRef.current) {
+            P2PPersistence.saveState(`dropstream_chat_${roomIdRef.current}`, updated);
+          }
           return updated;
         });
       },
@@ -92,26 +121,20 @@ export default function DropStreamPage() {
 
     clientRef.current = client;
 
-    // 2. Check if room is present in URL search params, then fallback to persisted session
-    const params = new URLSearchParams(window.location.search);
-    const roomFromUrl = params.get("room");
-    const savedSession = P2PPersistence.loadSession("drop");
-
-    const targetRoom = roomFromUrl || savedSession?.roomId || "";
-    if (targetRoom) {
-      const cleanRoom = targetRoom.toUpperCase().trim();
-      setRoomId(cleanRoom);
+    if (initialCleanRoom) {
+      setRoomId(initialCleanRoom);
+      roomIdRef.current = initialCleanRoom;
       if (!roomFromUrl && savedSession?.roomId) {
         setIsRestoredSession(true);
       }
-      generateQrCode(cleanRoom);
-      client.joinRoom(cleanRoom);
+      generateQrCode(initialCleanRoom);
+      void client.joinRoom(initialCleanRoom);
     }
 
-    // 3. Prevent accidental tab closure while transferring
+    // Prevent accidental tab closure while transferring
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const hasActiveTransfer = fileQueueRef.current.some(
-        (f) => f.status === "transferring"
+        (f) => f.status === "transferring" || f.status === "pending"
       );
       if (hasActiveTransfer) {
         e.preventDefault();
@@ -127,6 +150,27 @@ export default function DropStreamPage() {
     };
   }, []);
 
+  const connectRoom = (rawId: string) => {
+    const clean = P2PPersistence.normalizeRoomCode(rawId);
+    if (clean.length < 3) {
+      setErrorMessage("Please enter a valid room code (at least 3 characters).");
+      return;
+    }
+    setErrorMessage("");
+    setIsRestoredSession(false);
+    setRemotePeer(null);
+    setRoomId(clean);
+    roomIdRef.current = clean;
+    const savedChat = P2PPersistence.loadState<
+      Array<{ from: string; text: string; timestamp: number }>
+    >(`dropstream_chat_${clean}`);
+    setChatMessages(savedChat || []);
+    generateQrCode(clean);
+    P2PPersistence.saveSession("drop", { roomId: clean });
+    P2PPersistence.syncUrl({ room: clean });
+    void clientRef.current?.joinRoom(clean);
+  };
+
   const handleCreateRoom = async () => {
     setErrorMessage("");
     setIsRestoredSession(false);
@@ -134,45 +178,31 @@ export default function DropStreamPage() {
       const res = await fetch("https://webtoolseasy-signaling.gaurav10610.workers.dev/new-room");
       const data = await res.json();
       if (data?.roomId) {
-        const id = data.roomId.toUpperCase().trim();
-        setRoomId(id);
-        generateQrCode(id);
-        P2PPersistence.saveSession("drop", { roomId: id });
-        P2PPersistence.syncUrl({ room: id });
-        clientRef.current?.joinRoom(id);
+        connectRoom(data.roomId);
+        return;
       }
     } catch {
-      // Fallback: generate local room code
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "";
-      for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      const formatted = `${code.slice(0, 3)}-${code.slice(3)}`;
-      setRoomId(formatted);
-      generateQrCode(formatted);
-      P2PPersistence.saveSession("drop", { roomId: formatted });
-      P2PPersistence.syncUrl({ room: formatted });
-      clientRef.current?.joinRoom(formatted);
+      // Fallback: generate local room code below
     }
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    connectRoom(`${code.slice(0, 3)}-${code.slice(3)}`);
   };
 
   const handleJoinRoom = () => {
-    if (!joinInput.trim()) return;
-    setErrorMessage("");
-    setIsRestoredSession(false);
-    const clean = joinInput.toUpperCase().trim();
-    setRoomId(clean);
-    generateQrCode(clean);
-    P2PPersistence.saveSession("drop", { roomId: clean });
-    P2PPersistence.syncUrl({ room: clean });
-    clientRef.current?.joinRoom(clean);
+    connectRoom(joinInput);
   };
 
   const handleLeaveRoom = () => {
     clientRef.current?.leaveRoom();
     setRoomId("");
+    roomIdRef.current = "";
     setRemotePeer(null);
+    setChatMessages([]);
+    setErrorMessage("");
     setStatus("disconnected");
     setIsRestoredSession(false);
     P2PPersistence.clearSession("drop");
@@ -193,7 +223,10 @@ export default function DropStreamPage() {
       return;
     }
     for (let i = 0; i < files.length; i++) {
-      clientRef.current?.sendFile(files[i]);
+      void clientRef.current?.sendFile(files[i]);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -211,13 +244,13 @@ export default function DropStreamPage() {
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatInput.trim() || status !== "connected") return;
-    clientRef.current?.sendChatMessage(chatInput);
+    const text = chatInput.trim();
+    clientRef.current?.sendChatMessage(text);
     setChatMessages((prev) => {
-      const updated = [
-        ...prev,
-        { from: "You", text: chatInput.trim(), timestamp: Date.now() },
-      ];
-      P2PPersistence.saveState("dropstream_chat", updated);
+      const updated = [...prev, { from: "You", text, timestamp: Date.now() }];
+      if (roomIdRef.current) {
+        P2PPersistence.saveState(`dropstream_chat_${roomIdRef.current}`, updated);
+      }
       return updated;
     });
     setChatInput("");
@@ -238,9 +271,16 @@ export default function DropStreamPage() {
         peerName={remotePeer?.deviceName}
         peerDetails={remotePeer?.browser ? `${remotePeer.browser} on ${remotePeer.os}` : undefined}
         isRestoredSession={isRestoredSession}
+        diagnostics={clientRef.current?.getDiagnostics()}
         onNewRoom={handleCreateRoom}
         onLeaveRoom={handleLeaveRoom}
-        onReconnect={() => roomId && clientRef.current?.joinRoom(roomId)}
+        onJoinRoom={connectRoom}
+        onReconnect={() => {
+          if (roomId) {
+            setErrorMessage("");
+            void clientRef.current?.joinRoom(roomId);
+          }
+        }}
         shareUrl={
           typeof window !== "undefined" && roomId
             ? `${window.location.origin}/drop?room=${roomId}`
@@ -278,11 +318,15 @@ export default function DropStreamPage() {
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 flex items-center justify-between text-sm shadow-xs">
+          <div
+            role="alert"
+            className="scroll-mt-36 p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 flex items-center justify-between text-sm shadow-xs"
+          >
             <span>{errorMessage}</span>
             <button
               onClick={() => setErrorMessage("")}
               className="text-red-500 hover:text-red-700 font-bold ml-3 cursor-pointer"
+              aria-label="Dismiss error"
             >
               ✕
             </button>
@@ -323,11 +367,15 @@ export default function DropStreamPage() {
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    aria-label="Enter room code"
                     placeholder="e.g. E7N-ZVT"
                     value={joinInput}
                     onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleJoinRoom();
+                    }}
                     className="flex-1 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center tracking-widest font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    maxLength={8}
+                    maxLength={12}
                   />
                   <button
                     onClick={handleJoinRoom}
@@ -372,11 +420,17 @@ export default function DropStreamPage() {
                   <div
                     onDragOver={handleDragOver}
                     onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
+                    onClick={() => {
+                      if (!isConnected) {
+                        setErrorMessage("Share the room link or code and wait for a peer to connect before selecting files.");
+                        return;
+                      }
+                      fileInputRef.current?.click();
+                    }}
+                    className={`border-2 border-dashed rounded-xl p-8 text-center transition ${
                       isConnected
-                        ? "border-blue-300 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/20 hover:border-blue-500 hover:bg-blue-50/60"
-                        : "border-slate-200 dark:border-slate-800 opacity-60 cursor-not-allowed"
+                        ? "border-blue-300 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/20 hover:border-blue-500 hover:bg-blue-50/60 cursor-pointer"
+                        : "border-slate-200 dark:border-slate-800 opacity-70 cursor-not-allowed"
                     }`}
                   >
                     <input
@@ -392,10 +446,14 @@ export default function DropStreamPage() {
                       <div className="font-semibold text-base">
                         {isConnected
                           ? "Drag & drop files here or click to browse"
-                          : "Waiting for peer connection..."}
+                          : status === "reconnecting"
+                          ? "Reconnecting to room..."
+                          : "Waiting for peer connection in this room..."}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Supports gigabyte-scale videos, images, ZIPs, and documents. No upload limit.
+                        {isConnected
+                          ? "Supports multi-file sequential queues and gigabyte-scale OPFS streaming. No upload limit."
+                          : "Open this room link or enter the code on your second device to start transferring."}
                       </p>
                     </div>
                   </div>
@@ -407,13 +465,13 @@ export default function DropStreamPage() {
                         <h4 className="text-xs uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
                           Active & Completed Transfers
                         </h4>
-                        {fileQueue.some((f) => f.status === "completed" || f.status === "cancelled") && (
+                        {fileQueue.some((f) => f.status === "completed" || f.status === "cancelled" || f.status === "error") && (
                           <button
                             onClick={() => clientRef.current?.clearCompletedFiles()}
                             className="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                             title="Release downloaded files from browser memory"
                           >
-                            Clear Completed (Free Memory)
+                            Clear Finished (Free Memory)
                           </button>
                         )}
                       </div>
@@ -438,17 +496,24 @@ export default function DropStreamPage() {
                                         {item.etaSeconds}s
                                       </>
                                     )}
+                                    {item.status === "error" && item.error && (
+                                      <span className="text-rose-600 dark:text-rose-400 font-medium">
+                                        {" "}• {item.error}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 shrink-0">
                                 <span
                                   className={`text-xs px-2.5 py-1 rounded-full font-medium ${
                                     item.status === "completed"
                                       ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                                       : item.status === "transferring"
                                       ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 animate-pulse"
+                                      : item.status === "error"
+                                      ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
                                       : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                                   }`}
                                 >
@@ -456,8 +521,22 @@ export default function DropStreamPage() {
                                     ? "Completed"
                                     : item.status === "transferring"
                                     ? `${item.progress}%`
+                                    : item.status === "pending"
+                                    ? "Queued"
+                                    : item.status === "error"
+                                    ? "Interrupted"
                                     : item.status}
                                 </span>
+
+                                {(item.status === "transferring" || item.status === "pending") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => clientRef.current?.cancelTransfer(item.id)}
+                                    className="px-2 py-1 text-xs bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded font-medium transition cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                )}
 
                                 {item.downloadUrl && (
                                   <a
@@ -474,7 +553,15 @@ export default function DropStreamPage() {
                             {/* Progress Bar */}
                             <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
                               <div
-                                className="bg-blue-600 dark:bg-blue-500 h-full transition-all duration-300 ease-out"
+                                className={`h-full transition-all duration-300 ease-out ${
+                                  item.status === "error"
+                                    ? "bg-rose-500"
+                                    : item.status === "cancelled"
+                                    ? "bg-slate-400"
+                                    : item.status === "completed"
+                                    ? "bg-emerald-500"
+                                    : "bg-blue-600 dark:bg-blue-500"
+                                }`}
                                 style={{ width: `${item.progress}%` }}
                               />
                             </div>
@@ -489,6 +576,23 @@ export default function DropStreamPage() {
               {/* TAB 2: SECRET NOTES & CHAT */}
               {activeTab === "notes" && (
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span>Room-scoped end-to-end notes ({roomId})</span>
+                    {chatMessages.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatMessages([]);
+                          if (roomId) {
+                            P2PPersistence.clearState(`dropstream_chat_${roomId}`);
+                          }
+                        }}
+                        className="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Clear Notes
+                      </button>
+                    )}
+                  </div>
                   <div className="h-64 overflow-y-auto p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-3">
                     {chatMessages.length === 0 ? (
                       <div className="h-full flex items-center justify-center text-xs text-slate-400">
