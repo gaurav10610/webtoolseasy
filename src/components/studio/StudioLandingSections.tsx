@@ -4,7 +4,7 @@ import { MEDIA_SEO_PRESETS, type MediaSeoPreset } from "@/lib/media-studio/prese
 const CATEGORY_LABELS: Record<MediaSeoPreset["category"], { heading: string; blurb: string }> = {
   compress: {
     heading: "Platform Size & Video Compression Presets",
-    blurb: "Auto-calculated bitrates so your clip lands cleanly under Discord, WhatsApp, Gmail, and Slack caps.",
+    blurb: "Auto-calculated bitrates so your clip lands cleanly under GitHub 10 MB, Discord 20 MB, Gmail/Outlook MIME, and Slack caps.",
   },
   "trim-crop": {
     heading: "Fast Trim, Mute, Rotate & Social Crop",
@@ -252,7 +252,7 @@ export function StudioLandingSections({
         </section>
       )}
 
-      {/* Programmatic SEO Hub: All 28 Targeted Studio Presets */}
+      {/* Programmatic SEO Hub: All Targeted Studio Presets */}
       {showAllPresets && (
         <section aria-labelledby="all-presets-directory-heading" className="defer-section space-y-6">
           <div>

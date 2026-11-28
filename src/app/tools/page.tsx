@@ -16,9 +16,9 @@ import {
 import { HomeDiscoveryFilter } from "@/components/HomeDiscoveryFilter";
 
 const pageTitle =
-  "All 110+ Free Online Tools Directory — 100% Private Client-Side Utilities | WebToolsEasy";
+  "All 109 Free Online Tools Directory — 100% Private Client-Side Utilities";
 const pageDescription =
-  "Complete directory of 110+ free, client-side browser tools for developers, creators, and everyday tasks. JSON formatter, PDF editor, image compressor, Base64 encoder, regex tester & more. Zero cloud uploads, 100% private.";
+  "Complete directory of 109 free, client-side browser tools for developers, creators, and everyday tasks. JSON formatter, PDF editor, image compressor, Base64 encoder, regex tester & more. Zero cloud uploads, 100% private.";
 const keywords =
   "all free online tools, developer tools directory, client-side utilities, json formatter, pdf merge, image compressor, webtoolseasy tools";
 

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
       "WebToolsEasy — Zero-Upload Video Compressor, AI Whisper & Encrypted Share",
   },
   description:
-    "Compress video for Discord (10 MB), WhatsApp (16 MB), and Gmail (25 MB), trim without quality loss, extract audio, generate Whisper AI .SRT subtitles, and share zero-knowledge encrypted files directly in your browser.",
+    "Compress video for GitHub PRs (10 MB), Discord (20 MB), WhatsApp, and Gmail MIME (25 MB), trim without quality loss, extract audio, generate Whisper AI .SRT subtitles, and share zero-knowledge encrypted files directly in your browser.",
   keywords: [
     "compress video under 10mb",
     "compress video for discord",
@@ -58,9 +58,9 @@ const HOME_FAQS = [
       "No. Compression, trimming, 9:16 cropping, GIF encoding, audio extraction, and Whisper AI transcription run 100% locally inside your browser using WebCodecs and WebGPU/WASM Workers.",
   },
   {
-    question: "How accurate is Target-Size compression for Discord, WhatsApp, and Gmail?",
+    question: "How accurate is Target-Size compression for GitHub, Discord, WhatsApp, and Gmail?",
     answer:
-      "You pick the destination cap (9.5 MB Discord, 15.5 MB WhatsApp, 24 MB Gmail, 48 MB Slack, or custom MB) and the planner reserves 6% container overhead before computing video and audio bitrates.",
+      "You pick the destination cap (GitHub PR 9.5 MB under the 10 MB limit, WhatsApp HD 15.5 MB, Gmail MIME-safe 18 MB accounting for ~35% Base64 expansion under 25 MB, Discord Free 19 MB under the 20 MB cap, Slack 48 MB, or custom MB) and the planner reserves 6% container overhead before computing bitrates.",
   },
   {
     question: "Does Whisper transcription work without an OpenAI API key?",
@@ -85,13 +85,14 @@ export default function HomePage() {
         "Zero-upload WebCodecs video compressor, lossless trimmer, audio extractor, local AI Whisper subtitle generator, and zero-knowledge encrypted share engine.",
       applicationCategory: "MultimediaApplication",
       keywords: [
-        "compress video under 10mb",
+        "compress video under 10mb github",
+        "compress video for discord 20mb",
         "video compressor online",
         "whisper subtitles offline",
         "zero knowledge file share",
       ],
       features: [
-        "Target-Size Video Compression (Discord 9.5 MB, WhatsApp 15.5 MB, Gmail 24 MB, Slack 48 MB)",
+        "Target-Size Video Compression (GitHub 9.5 MB, WhatsApp HD 15.5 MB, Gmail MIME 18 MB, Discord Free 19 MB, Slack 48 MB)",
         "Fast Packet Stream-Copy Video Trimming & 9:16 Social Cropping",
         "Audio Extraction (MP3, 16-bit WAV, M4A, Opus)",
         "In-Browser AI Whisper Transcription (.SRT, .VTT, .TXT)",
@@ -121,7 +122,7 @@ export default function HomePage() {
                 Zero-Upload Browser Media Studio
               </h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base dark:text-slate-300">
-                Compress videos to exact MB limits for Discord, WhatsApp, or Gmail, trim &amp; crop 9:16 Reels, extract MP3/WAV, generate private Whisper <code>.SRT</code> subtitles, and share zero-knowledge encrypted files — right inside your browser.
+                Compress videos to exact MB limits for GitHub PRs, Discord, WhatsApp, or Gmail MIME, trim &amp; crop 9:16 Reels, extract MP3/WAV, generate private Whisper <code>.SRT</code> subtitles, and share zero-knowledge encrypted files — right inside your browser.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -129,7 +130,13 @@ export default function HomePage() {
                 href="/media/compress-video-for-discord"
                 className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
               >
-                Discord 9.5 MB
+                Discord 19 MB
+              </Link>
+              <Link
+                href="/media/compress-video-for-github"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                GitHub 9.5 MB
               </Link>
               <Link
                 href="/media/transcribe-video-to-srt-offline"
@@ -141,7 +148,7 @@ export default function HomePage() {
                 href="/tools"
                 className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
               >
-                100+ Classic Tools
+                109 Classic Tools
               </Link>
             </div>
           </div>

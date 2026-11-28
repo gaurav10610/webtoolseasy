@@ -12,7 +12,7 @@ const hostname = process.env.HOSTNAME || "https://webtoolseasy.com";
 export const metadata: Metadata = {
   title: "All Media Studio Presets — Compress, Trim, Convert & Whisper AI",
   description:
-    "Browse 28 specialized zero-upload video, audio, GIF, and Whisper subtitle workflows tailored for Discord, WhatsApp, Gmail, Slack, YouTube Shorts, and MOV/MKV/WebM conversion.",
+    "Browse 30 specialized zero-upload video, audio, GIF, and Whisper subtitle workflows tailored for Discord (20 MB), GitHub PRs (10 MB), Gmail/Outlook MIME caps, WhatsApp, and MOV/MKV/WebM conversion.",
   alternates: {
     canonical: `${hostname}/media`,
   },

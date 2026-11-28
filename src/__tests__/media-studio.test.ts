@@ -7,7 +7,11 @@ import {
   segmentsToTxt,
   segmentsToVtt,
 } from "@/lib/media-studio/bitrate";
-import { MEDIA_SEO_PRESETS } from "@/lib/media-studio/presets";
+import {
+  getPresetSpecs,
+  MEDIA_SEO_PRESETS,
+  PLATFORM_SIZE_PRESETS,
+} from "@/lib/media-studio/presets";
 import { getAllSitemapUrls } from "@/data/sitemapUrls";
 import {
   decryptWtePackage,
@@ -139,8 +143,16 @@ describe("Zero-Knowledge WebCrypto AES-256-GCM .wte envelope", () => {
 });
 
 describe("Programmatic SEO Presets & Sitemap integrity", () => {
-  it("contains >= 25 valid unique SEO preset routes with clean metadata", () => {
-    expect(MEDIA_SEO_PRESETS.length).toBeGreaterThanOrEqual(25);
+  it("exposes verified quick-target platform presets accurately", () => {
+    expect(PLATFORM_SIZE_PRESETS.length).toBeGreaterThanOrEqual(5);
+    const byId = new Map(PLATFORM_SIZE_PRESETS.map((p) => [p.id, p]));
+    expect(byId.get("github")?.targetMb).toBe(9.5);
+    expect(byId.get("gmail")?.targetMb).toBe(18);
+    expect(byId.get("discord")?.targetMb).toBe(19);
+  });
+
+  it("contains >= 30 valid unique SEO preset routes with clean metadata and technical specs", () => {
+    expect(MEDIA_SEO_PRESETS.length).toBeGreaterThanOrEqual(30);
     const slugSet = new Set(MEDIA_SEO_PRESETS.map((p) => p.slug));
     expect(slugSet.size).toBe(MEDIA_SEO_PRESETS.length);
 
@@ -148,6 +160,7 @@ describe("Programmatic SEO Presets & Sitemap integrity", () => {
       expect(preset.metaDescription.length).toBeLessThanOrEqual(165);
       expect(preset.howToSteps.length).toBeGreaterThanOrEqual(3);
       expect(preset.faqs.length).toBeGreaterThanOrEqual(1);
+      expect(getPresetSpecs(preset).length).toBeGreaterThanOrEqual(3);
       for (const rel of preset.relatedSlugs) {
         expect(slugSet.has(rel)).toBe(true);
       }
@@ -160,6 +173,8 @@ describe("Programmatic SEO Presets & Sitemap integrity", () => {
     expect(urls).toContain("https://webtoolseasy.com/");
     expect(urls).toContain("https://webtoolseasy.com/media");
     expect(urls).toContain("https://webtoolseasy.com/media/compress-video-for-discord");
+    expect(urls).toContain("https://webtoolseasy.com/media/compress-video-for-github");
+    expect(urls).toContain("https://webtoolseasy.com/media/compress-video-for-outlook");
     expect(urls).toContain("https://webtoolseasy.com/tools");
     expect(urls).toContain("https://webtoolseasy.com/tools/video-compressor");
     expect(urls).toContain("https://webtoolseasy.com/tools/category/dev-tools");

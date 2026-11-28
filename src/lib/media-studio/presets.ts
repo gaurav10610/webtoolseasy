@@ -15,35 +15,43 @@ export interface PlatformSizePreset {
 
 export const PLATFORM_SIZE_PRESETS: PlatformSizePreset[] = [
   {
-    id: "discord",
-    label: "Discord Free (9.5 MB)",
-    shortLabel: "Discord 9.5 MB",
+    id: "github",
+    label: "GitHub PR / Issue (9.5 MB)",
+    shortLabel: "GitHub 9.5 MB",
     targetMb: 9.5,
-    limitNote: "Safe under Discord's 10 MB free upload ceiling",
+    limitNote: "Fits GitHub's strict 10 MB PR/issue cap (.mp4/.mov only)",
     badge: "10 MB Cap",
   },
   {
     id: "whatsapp",
-    label: "WhatsApp Video (15.5 MB)",
+    label: "WhatsApp HD (15.5 MB)",
     shortLabel: "WhatsApp 15.5 MB",
     targetMb: 15.5,
-    limitNote: "Fast mobile delivery without re-compression",
-    badge: "16 MB Cap",
+    limitNote: "Fast mobile delivery (Document mode supports 2 GB)",
+    badge: "HD Target",
   },
   {
     id: "gmail",
-    label: "Gmail / Email (24 MB)",
-    shortLabel: "Gmail 24 MB",
-    targetMb: 24,
-    limitNote: "Fits cleanly under Gmail's 25 MB attachment limit",
-    badge: "25 MB Cap",
+    label: "Gmail MIME-Safe (18 MB)",
+    shortLabel: "Gmail 18 MB",
+    targetMb: 18,
+    limitNote: "Stays under 25 MB after ~35% Base64 MIME expansion",
+    badge: "25 MB MIME",
+  },
+  {
+    id: "discord",
+    label: "Discord Free (19 MB)",
+    shortLabel: "Discord 19 MB",
+    targetMb: 19,
+    limitNote: "Fits Discord Free's 20 MB cap (Nitro Basic 50 MB / Nitro 1 GB)",
+    badge: "20 MB Cap",
   },
   {
     id: "slack",
     label: "Slack / Teams (48 MB)",
     shortLabel: "Slack 48 MB",
     targetMb: 48,
-    limitNote: "Crisp 1080p clip under standard workspace limits",
+    limitNote: "Crisp 1080p clip under standard workspace & Nitro Basic 50 MB caps",
     badge: "50 MB Cap",
   },
 ];
@@ -54,6 +62,11 @@ export type MediaSeoCategory =
   | "convert"
   | "audio-ai"
   | "share";
+
+export interface MediaPresetSpec {
+  label: string;
+  value: string;
+}
 
 export interface MediaSeoPreset {
   slug: string;
@@ -73,6 +86,7 @@ export interface MediaSeoPreset {
   defaultMuteAudio?: boolean;
   defaultCopyMode?: boolean;
   benchmarkNote: string;
+  specs?: MediaPresetSpec[];
   howToSteps: Array<{ name: string; text: string }>;
   faqs: Array<{ question: string; answer: string }>;
   relatedSlugs: string[];
@@ -83,45 +97,57 @@ export interface MediaSeoPreset {
 export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   {
     slug: "compress-video-for-discord",
-    title: "Compress Video for Discord Under 10 MB Free (No Upload)",
-    h1: "Compress Video for Discord Under 10 MB",
+    title: "Compress Video for Discord Under 20 MB Free (No Upload)",
+    h1: "Compress Video for Discord Under 20 MB",
     subtitle:
-      "Target 9.5 MB automatically with hardware WebCodecs acceleration. Zero cloud uploads, zero watermarks.",
+      "Target 19 MB automatically for Discord Free's 20 MB cap (or switch to 9.5 MB for webhooks/strict servers). WebCodecs hardware speed, zero uploads.",
     metaDescription:
-      "Shrink any MP4, MOV, or WebM video under Discord's 10 MB free upload limit right in your browser. Zero upload, WebCodecs hardware speed, audio preserved.",
+      "Shrink any MP4, MOV, or WebM clip under Discord's 20 MB free upload limit locally in your browser. WebCodecs speed, zero uploads, crisp audio.",
     keywords: [
       "compress video for discord",
-      "discord video compressor 10mb",
-      "shrink video under 10mb",
-      "discord file too powerful compressor",
+      "discord video compressor 20mb",
+      "discord free upload limit video",
+      "shrink video under 10mb discord",
     ],
-    badge: "9.5 MB Preset",
+    badge: "Discord 19 MB",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "discord",
-    targetSizeMb: 9.5,
+    targetSizeMb: 19,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Automatically reserves 6% container headroom and dials down video resolution only when bitrate drops below 950 kbps so your gaming clip stays sharp under 10 MB.",
+      "Reserves 6% MP4 container headroom below Discord Free's 20 MB ceiling and adapts resolution only if video bitrate drops too low — keeping 60 fps gameplay clips sharp.",
+    specs: [
+      { label: "Discord Free Tier Limit", value: "20 MB per file (doubled from legacy 10 MB cap)" },
+      { label: "Nitro Basic / Nitro Caps", value: "50 MB (use 48 MB Slack preset) / 1 GB" },
+      { label: "Recommended Studio Target", value: "19 MB (type 9.5 MB manually for webhooks/bots)" },
+      { label: "Output Codec & Container", value: "H.264 / AVC + AAC audio in Fast-Start MP4" },
+      { label: "Processing & Privacy", value: "100% client-side WebCodecs hardware encode" },
+    ],
     howToSteps: [
       {
         name: "Drop your gaming or screen recording",
         text: "Select any MP4, MOV, MKV, or WebM clip. Nothing is uploaded — decoding happens locally on your device.",
       },
       {
-        name: "Keep the 9.5 MB Discord preset",
-        text: "The engine computes exact video bitrate from your clip length minus audio budget so output lands safely below 10 MB.",
+        name: "Keep the 19 MB Discord Free preset",
+        text: "The planner computes exact video bitrate from your clip duration minus audio budget so output lands safely below 20 MB.",
       },
       {
-        name: "Export or grab an encrypted share link",
-        text: "Preview Before vs After quality side-by-side and save your MP4 or stream it straight via DropStream P2P.",
+        name: "Preview side-by-side and export",
+        text: "Verify Before vs After clarity and save your Fast-Start MP4 or share directly via DropStream P2P for 100 MB+ raw clips.",
       },
     ],
     faqs: [
       {
-        question: "Why compress to 9.5 MB instead of 10.0 MB for Discord?",
+        question: "What is Discord's free video upload size limit?",
         answer:
-          "MP4 container headers and rate-control peaks can fluctuate by a few hundred kilobytes. Targeting 9.5 MB guarantees Discord accepts the upload cleanly without rejecting for 10 MB overflow.",
+          "Discord increased the free upload ceiling from 10 MB to 20 MB per file (Nitro Basic allows 50 MB and Nitro allows 1 GB). Targeting 19 MB leaves 1 MB headroom for MP4 muxing variance.",
+      },
+      {
+        question: "Can I still target 10 MB for Discord webhooks or strict servers?",
+        answer:
+          "Yes — select GitHub 9.5 MB or type 9.5 into Custom Target Limit to lock the output cleanly under 10 MB.",
       },
       {
         question: "Does this upload my gameplay clip to any server?",
@@ -130,9 +156,9 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       },
     ],
     relatedSlugs: [
+      "compress-video-for-github",
       "compress-video-under-10mb",
       "trim-video-without-reencoding",
-      "compress-video-for-whatsapp",
       "video-to-gif-converter",
     ],
     legacyToolHref: "/tools/video-compressor",
@@ -140,26 +166,32 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "compress-video-for-whatsapp",
-    title: "Compress Video for WhatsApp Free - Target Under 16 MB Online",
-    h1: "Compress Video for WhatsApp Under 16 MB",
+    title: "Compress Video for WhatsApp HD Free (15.5 MB Target)",
+    h1: "Compress Video for WhatsApp HD",
     subtitle:
-      "Optimize H.264/AAC MP4 clips to 15.5 MB so WhatsApp delivers smooth video without blurry server re-encoding.",
+      "Pre-optimize H.264/AAC MP4 clips to 15.5 MB for fast WhatsApp chat & Status previews without muddy server re-encoding (or use Document mode for up to 2 GB).",
     metaDescription:
-      "Compress MP4 or iPhone MOV videos for WhatsApp under 16 MB in your browser. Zero upload privacy, fast WebCodecs export, mobile ready.",
+      "Pre-compress MP4 or iPhone MOV clips to 15.5 MB for crisp WhatsApp chat and Status playback offline in your browser. Zero server uploads.",
     keywords: [
       "compress video for whatsapp",
       "whatsapp video compressor 16mb",
       "reduce iphone video size for whatsapp",
       "shrink video for whatsapp status",
     ],
-    badge: "15.5 MB Preset",
+    badge: "WhatsApp 15.5 MB",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "whatsapp",
     targetSizeMb: 15.5,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Outputs H.264 + AAC in fast-start MP4 so WhatsApp mobile apps preview immediately without green frames or playback errors.",
+      "Standard WhatsApp gallery sends cap inline media at 100 MB and aggressively downscale large files to 480p/720p; exporting a clean 15.5 MB Fast-Start H.264 MP4 keeps uploads fast and avoids visual blockiness.",
+    specs: [
+      { label: "Inline Gallery Cap vs Sweet Spot", value: "100 MB platform cap; 15.5 MB avoids heavy re-compression" },
+      { label: "Uncompressed File Alternative", value: "Send as Document inside WhatsApp for up to 2 GB" },
+      { label: "Recommended Aspect & Codec", value: "H.264 High/Main + AAC audio, even pixel dimensions" },
+      { label: "Processing & Privacy", value: "100% on-device WebCodecs (personal videos stay offline)" },
+    ],
     howToSteps: [
       {
         name: "Choose your video file",
@@ -167,23 +199,23 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       },
       {
         name: "Apply WhatsApp 15.5 MB target",
-        text: "Optionally trim extra seconds or keep full length while keeping output below 16 MB.",
+        text: "Optionally trim extra seconds or keep full length while locking output to a mobile-friendly 15.5 MB.",
       },
       {
         name: "Download compressed MP4",
-        text: "Verify file size in bytes and send directly in WhatsApp chat or Status.",
+        text: "Send in WhatsApp chat/Status — or send uncompressed files up to 2 GB using WhatsApp Document attachment.",
       },
     ],
     faqs: [
       {
+        question: "Why does WhatsApp still cap standard vs Document video sizes differently?",
+        answer:
+          "WhatsApp accepts up to 100 MB through the inline Gallery picker (though it often downscales bitrate heavily) and up to 2 GB uncompressed when attached as a Document. Pre-shrinking to 15.5 MB H.264 MP4 gives instant cellular delivery and clean Status playback.",
+      },
+      {
         question: "Does it work with iPhone HEVC MOV videos?",
         answer:
           "Yes, when your browser supports HEVC WebCodecs decoding (Safari, Chrome with hardware decoder, Edge), it converts directly to crisp standard MP4.",
-      },
-      {
-        question: "Is my personal video private?",
-        answer:
-          "Yes — zero cloud storage or remote transcoding servers touch your personal clips.",
       },
     ],
     relatedSlugs: [
@@ -197,67 +229,73 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "compress-video-for-gmail",
-    title: "Compress Video for Gmail Attachment (Under 25 MB Free)",
-    h1: "Compress Video for Gmail Under 25 MB",
+    title: "Compress Video for Gmail Attachment Free (18 MB MIME-Safe)",
+    h1: "Compress Video for Gmail Attachment (MIME-Safe)",
     subtitle:
-      "Fit client demos, lectures, or bug repros neatly into a 24 MB MP4 attachment — or generate a zero-knowledge encrypted link.",
+      "Target 18 MB raw so Gmail's +35% Base64 MIME encoding still lands safely below the 25 MB attachment ceiling — skipping automatic Google Drive conversion.",
     metaDescription:
-      "Compress large videos to fit Gmail's 25 MB attachment limit offline in your browser. Hardware WebCodecs speed, zero file uploads, private.",
+      "Shrink videos to 18 MB so Gmail's 25 MB limit is respected after Base64 MIME overhead. Hardware WebCodecs speed, zero uploads.",
     keywords: [
       "compress video for gmail",
-      "compress video for email 25mb",
-      "make video small enough to email",
+      "gmail 25mb attachment limit video",
+      "base64 mime email video size",
       "shrink mp4 for gmail attachment",
     ],
-    badge: "24 MB Preset",
+    badge: "Gmail 18 MB MIME",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "gmail",
-    targetSizeMb: 24,
+    targetSizeMb: 18,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Balances crisp 720p/1080p text readability for screen recordings while keeping byte size safely under Gmail's 25 MB MIME attachment threshold.",
+      "Email attachments are encoded as Base64 MIME text, expanding a raw MP4 by ~33–37%: an 18 MB MP4 becomes ~24.3 MB on the wire, whereas a 20–24 MB MP4 overflows 25 MB and forces a Google Drive link.",
+    specs: [
+      { label: "Gmail Direct Attachment Cap", value: "25 MB encoded MIME (Workspace Enterprise Plus up to 50 MB)" },
+      { label: "Base64 MIME Expansion Overhead", value: "+33% to +37% (18 MB raw ≈ 24.3 MB MIME payload)" },
+      { label: "Safe Binary Source Target", value: "18 MB (avoids auto Drive-link fallback)" },
+      { label: "Confidential Oversize Option", value: "Zero-knowledge AES-256-GCM link / DropStream P2P" },
+    ],
     howToSteps: [
       {
         name: "Load the video you want to email",
         text: "Drop an oversized screen recording or camera clip into the studio.",
       },
       {
-        name: "Lock target size to 24 MB",
-        text: "If the recording is over 3 minutes, optionally mute background mic audio to allocate more bitrate to video.",
+        name: "Keep the 18 MB MIME-Safe target",
+        text: "Mute mic audio if unnecessary on long walkthroughs to boost screen text clarity under 18 MB.",
       },
       {
-        name: "Attach to Gmail or share P2P",
-        text: "Save the under-25 MB MP4 or send the original uncompressed file peer-to-peer via DropStream.",
+        name: "Attach directly in Gmail or share P2P",
+        text: "Stay safely below Gmail's 25 MB encoded ceiling — or send gigabytes untouched via AES-GCM Encrypted Share.",
       },
     ],
     faqs: [
       {
-        question: "Why 24 MB for Gmail?",
+        question: "Why does Gmail reject a 24 MB MP4 and force a Google Drive link?",
         answer:
-          "Email base64 MIME encoding adds overhead when attaching files, and some mail relays reject attachments right at 25 MB. 24 MB gives reliable delivery.",
+          "SMTP/MIME Base64 encoding inflates binary attachments by roughly 33–37%. A 24 MB raw video balloons to ~32 MB in transmission, exceeding Gmail's 25 MB cap. Targeting 18 MB keeps the encoded payload around 24.3 MB.",
       },
       {
-        question: "What if my video is 1 GB and cannot compress to 25 MB cleanly?",
+        question: "What if my video is 1 GB and cannot shrink to 18 MB cleanly?",
         answer:
-          "Use our built-in zero-knowledge Encrypted Share / DropStream P2P link right from the studio without losing quality.",
+          "Use the built-in zero-knowledge Encrypted Share / DropStream P2P link directly from the studio with zero cloud quality loss.",
       },
     ],
     relatedSlugs: [
+      "compress-video-for-outlook",
       "compress-video-for-email",
       "compress-video-under-25mb",
       "send-large-video-privately",
-      "compress-video-for-slack",
     ],
     legacyToolHref: "/tools/video-compressor",
     legacyToolLabel: "Classic Video Compressor Tool",
   },
   {
     slug: "compress-video-for-slack",
-    title: "Compress Video for Slack Under 50 MB Free - Browser Studio",
+    title: "Compress Video for Slack & Teams Under 50 MB Free (No Upload)",
     h1: "Compress Video for Slack & Teams Under 50 MB",
     subtitle:
-      "Shrink long product walkthroughs and QA recordings to 48 MB fast without leaking internal company footage to 3rd-party clouds.",
+      "Shrink product demos and confidential bug recordings to 48 MB offline without exposing internal company footage to 3rd-party cloud converters.",
     metaDescription:
       "Compress confidential engineering demos and QA videos under 50 MB for Slack privately in-browser. WebCodecs speed, zero upload.",
     keywords: [
@@ -266,18 +304,24 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       "compress video under 50mb",
       "private video compressor offline",
     ],
-    badge: "48 MB Preset",
+    badge: "Slack 48 MB",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "slack",
     targetSizeMb: 48,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Preserves sharp UI fonts and cursor movement at 1080p for product demos while eliminating bloated lossless OBS/QuickTime file sizes.",
+      "Preserves sharp UI fonts and cursor movement at 1080p for product walkthroughs while stripping bloated OBS/QuickTime bitrates safely under 50 MB.",
+    specs: [
+      { label: "Recommended Workspace Target", value: "48 MB MP4 (reliable inline playback)" },
+      { label: "Audio Track Option", value: "One-click Mute strips unneeded mic tracks for crisp UI text" },
+      { label: "Enterprise Data Confidentiality", value: "100% air-gapped browser decode/encode (zero cloud)" },
+      { label: "Container & Seek", value: "H.264 Fast-Start MP4 with AAC stereo" },
+    ],
     howToSteps: [
       {
         name: "Drop internal demo or bug capture",
-        text: "Works offline inside your browser — NDA recordings never leave your machine.",
+        text: "Works locally inside your browser — NDA recordings never leave your machine.",
       },
       {
         name: "Select Slack 48 MB target",
@@ -292,7 +336,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       {
         question: "Is it safe for confidential work screen recordings?",
         answer:
-          "100% safe. Zero bytes of your recording are uploaded to any external backend or cloud bucket during compression.",
+          "Yes. Zero bytes of your recording are transmitted to external APIs or cloud buckets during compression.",
       },
       {
         question: "Does it strip unneeded microphone noise?",
@@ -301,61 +345,190 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       },
     ],
     relatedSlugs: [
+      "compress-video-for-github",
       "compress-video-under-50mb",
       "compress-video-for-gmail",
       "trim-video-without-reencoding",
-      "extract-audio-from-mp4",
     ],
     legacyToolHref: "/tools/video-compressor",
     legacyToolLabel: "Classic Video Compressor Tool",
   },
   {
     slug: "compress-video-for-email",
-    title: "Compress Video for Email Attachment Free (No Server Upload)",
-    h1: "Compress Video for Email Under 25 MB",
+    title: "Compress Video for Email Attachment Free (15 MB MIME-Safe)",
+    h1: "Compress Video for Email (Gmail, Outlook & Apple Mail)",
     subtitle:
-      "Shrink videos cleanly for Outlook, Gmail, Yahoo Mail, and Apple Mail without quality muddiness or waiting on uploads.",
+      "Shrink videos to 15 MB binary size so Outlook.com (20 MB), Gmail (25 MB), and Yahoo Mail accept them even after +35% Base64 MIME overhead.",
     metaDescription:
-      "Shrink any video to fit Gmail and Outlook email attachment limits right inside your browser. Fast hardware encoding, zero cloud upload.",
+      "Compress any video to 15 MB so Gmail (25 MB) and Outlook (20 MB) accept attachments after MIME Base64 expansion. Fast browser WebCodecs.",
     keywords: [
       "compress video for email",
       "email video size reducer",
       "shrink video for outlook attachment",
       "compress mp4 for email free",
     ],
-    badge: "Email 24 MB",
+    badge: "Email 15 MB",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "gmail",
-    targetSizeMb: 24,
+    targetSizeMb: 15,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Calculates audio + video budget automatically so Outlook and Gmail accept the attachment cleanly.",
+      "Accounts for ~35% Base64 MIME email encoding overhead (15 MB raw ≈ 20.2 MB on the wire), preventing bounce errors across Outlook, Gmail, and corporate relays.",
+    specs: [
+      { label: "Outlook.com / Gmail Caps", value: "20 MB personal Outlook / 25 MB Gmail MIME ceiling" },
+      { label: "Microsoft 365 Exchange Default", value: "35 MB default organization limit" },
+      { label: "Recommended Binary Size", value: "14.5–15 MB raw (stays ~20 MB encoded)" },
+      { label: "Oversize Encrypted Alternative", value: "AES-256-GCM .wte package or live P2P transfer" },
+    ],
     howToSteps: [
       {
         name: "Open video in studio",
         text: "Drop MP4, MOV, WebM, or MKV from your device.",
       },
       {
-        name: "Target 24 MB",
-        text: "Adjust trim sliders if you only need to send the key highlight clip.",
+        name: "Lock MIME-safe 15 MB target",
+        text: "Trim intro/outro fluff or raise to 18 MB if sending strictly Gmail-to-Gmail.",
       },
       {
-        name: "Download MP4",
-        text: "Attach directly to your email draft.",
+        name: "Attach cleanly without bounce",
+        text: "Download Fast-Start H.264 MP4 or share raw footage encrypted via `/drop`.",
       },
     ],
     faqs: [
       {
-        question: "What email attachment size does this target?",
+        question: "Why target 15 MB instead of 24 MB for email attachments?",
         answer:
-          "It targets 24 MB by default, compatible with Gmail (25 MB) and standard Outlook/Exchange 25 MB limits, and lets you type any custom MB target down to 5 MB.",
+          "Outlook.com caps direct attachments at 20 MB and Base64 MIME encoding adds ~35% size overhead. A 15 MB binary file transmits cleanly under 20–21 MB across Outlook, Yahoo, and Gmail.",
+      },
+    ],
+    relatedSlugs: [
+      "compress-video-for-outlook",
+      "compress-video-for-gmail",
+      "compress-video-under-25mb",
+      "send-large-video-privately",
+    ],
+    legacyToolHref: "/tools/video-compressor",
+    legacyToolLabel: "Classic Video Compressor Tool",
+  },
+  {
+    slug: "compress-video-for-github",
+    title: "Compress Video for GitHub PR & Issues Under 10 MB (.MP4 / .MOV)",
+    h1: "Compress Screen Recording for GitHub PRs Under 10 MB",
+    subtitle:
+      "Fix GitHub's strict 10 MB PR/issue upload ceiling and convert unsupported WebM/MKV captures into crisp 9.5 MB H.264 MP4 with optional audio strip.",
+    metaDescription:
+      "Compress screen recordings under GitHub's strict 10 MB PR upload limit & convert WebM/MKV to allowed H.264 MP4 offline in your browser.",
+    keywords: [
+      "compress video for github",
+      "github pull request video 10mb limit",
+      "webm to mp4 for github issue",
+      "shrink screen recording github pr",
+    ],
+    badge: "GitHub 9.5 MB",
+    category: "compress",
+    initialTab: "compress",
+    defaultPlatformId: "github",
+    targetSizeMb: 9.5,
+    defaultVideoFormat: "mp4",
+    defaultMuteAudio: true,
+    benchmarkNote:
+      "GitHub Issues and Pull Requests reject files over 10 MB and reject `.mkv` and `.webm` containers; muting unneeded mic audio allocates 100% of bitrate to crisp UI text under 9.5 MB.",
+    specs: [
+      { label: "GitHub Issue / PR Video Ceiling", value: "10 MB strict limit (free & standard accounts)" },
+      { label: "Accepted Video Extensions", value: ".mp4 and .mov ONLY (.mkv and .webm are rejected)" },
+      { label: "Audio Track Default", value: "Muted by default to save ~128 kbps for crisp UI text" },
+      { label: "Sharpness Optimization", value: "Auto steps to 720p for long captures when bits/px drops" },
+    ],
+    howToSteps: [
+      {
+        name: "Drop your screen capture",
+        text: "Supports MP4, MOV, Loom/Chrome WebM, or OBS MKV recordings offline.",
+      },
+      {
+        name: "Keep GitHub 9.5 MB + Audio Muted",
+        text: "Redirect audio bitrate straight into sharp UI text, or uncheck Mute Audio if voiceover is needed.",
+      },
+      {
+        name: "Drag output .MP4 into GitHub PR",
+        text: "Lands safely below 10 MB in universally rendered H.264 MP4.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Why does GitHub reject my Chrome/OBS `.webm` or `.mkv` video?",
+        answer:
+          "GitHub comment fields only accept `.mp4` and `.mov` video attachments under 10 MB. Converting directly to H.264 MP4 here resolves both format and size limits at once.",
+      },
+      {
+        question: "Should I mute audio or use 720p for bug reproduction clips?",
+        answer:
+          "Yes — muting mic audio saves ~1 MB per minute, and dropping 4K/1440p Retina desktop recordings to 720p keeps UI text noticeably sharper under 10 MB.",
+      },
+    ],
+    relatedSlugs: [
+      "compress-video-under-10mb",
+      "webm-to-mp4-converter",
+      "mkv-to-mp4-online",
+      "video-to-gif-converter",
+    ],
+    legacyToolHref: "/tools/screen-recorder",
+    legacyToolLabel: "Browser Screen Recorder",
+  },
+  {
+    slug: "compress-video-for-outlook",
+    title: "Compress Video for Outlook Email Under 20 MB (14.5 MB MIME-Safe)",
+    h1: "Compress Video for Outlook Attachment (MIME-Safe)",
+    subtitle:
+      "Avoid Outlook.com 20 MB & Exchange bounce errors by targeting 14.5 MB raw MP4 before SMTP Base64 MIME overhead expands the attachment.",
+    metaDescription:
+      "Shrink videos to 14.5 MB so Outlook.com (20 MB) and Exchange accept email attachments cleanly after +35% Base64 MIME encoding overhead.",
+    keywords: [
+      "compress video for outlook",
+      "outlook 20mb attachment limit",
+      "shrink video outlook email",
+      "compress mp4 for microsoft 365",
+    ],
+    badge: "Outlook 14.5 MB",
+    category: "compress",
+    initialTab: "compress",
+    defaultPlatformId: "gmail",
+    targetSizeMb: 14.5,
+    defaultVideoFormat: "mp4",
+    benchmarkNote:
+      "Outlook.com rejects attachments over 20 MB total MIME payload; keeping your compressed MP4 at 14.5 MB produces ~19.5 MB encoded with Base64 headers.",
+    specs: [
+      { label: "Outlook.com Personal Limit", value: "20 MB per email (14.5 MB binary stays below cap)" },
+      { label: "Microsoft 365 / Exchange Limit", value: "35 MB default organization limit (varies 1–150 MB)" },
+      { label: "Base64 MIME Wire Size", value: "14.5 MB raw × ~1.35 ≈ 19.6 MB MIME" },
+      { label: "Enterprise Privacy", value: "Zero server uploads — runs locally inside your browser" },
+    ],
+    howToSteps: [
+      {
+        name: "Select MP4, MOV, or MKV",
+        text: "Corporate clips never touch third-party upload servers.",
+      },
+      {
+        name: "Compress to 14.5 MB",
+        text: "Auto-balances H.264 video bitrate and AAC audio for reliable Outlook delivery.",
+      },
+      {
+        name: "Attach to Outlook",
+        text: "Fits under both Outlook.com 20 MB and Exchange caps cleanly.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Why does Outlook reject my 17 MB video?",
+        answer:
+          "SMTP Base64 encoding expands binary files by ~33–37%, pushing a 17 MB MP4 to ~23 MB and triggering Outlook.com's 20 MB rejection. Targeting 14.5 MB avoids this.",
       },
     ],
     relatedSlugs: [
       "compress-video-for-gmail",
-      "compress-video-under-25mb",
-      "compress-video-under-10mb",
+      "compress-video-for-email",
+      "compress-video-for-slack",
+      "send-large-video-privately",
     ],
     legacyToolHref: "/tools/video-compressor",
     legacyToolLabel: "Classic Video Compressor Tool",
@@ -365,7 +538,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     title: "Compress Video Under 10 MB Online Free - Exact Target Size",
     h1: "Compress Video Under 10 MB Exact Target",
     subtitle:
-      "Hit sub-10 MB file size accurately for Discord, GitHub issues, bug trackers, and strict web portals.",
+      "Hit sub-10 MB file size accurately for GitHub PRs, webhooks, Jira, bug trackers, and strict upload forms.",
     metaDescription:
       "Reduce any MP4, MOV, or WebM video under 10 MB without uploading files to a server. Exact bitrate calculation via WebCodecs.",
     keywords: [
@@ -376,11 +549,16 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     badge: "9.5 MB Target",
     category: "compress",
     initialTab: "compress",
-    defaultPlatformId: "discord",
+    defaultPlatformId: "github",
     targetSizeMb: 9.5,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Ideal for GitHub pull requests/issues (10 MB upload cap) and Discord free tier.",
+      "Built for strict 10 MB caps including GitHub Pull Requests, Discord webhooks, Jira, and customer support portals.",
+    specs: [
+      { label: "Strict Binary Target", value: "9.5 MB MP4 (0.5 MB mux safety buffer)" },
+      { label: "Adaptive Resolution Scaling", value: "Auto steps to 720p/480p when bits/pixel drops" },
+      { label: "Optional Audio Boost", value: "Mute audio to grant video tracks +128 kbps clarity" },
+    ],
     howToSteps: [
       {
         name: "Select video",
@@ -392,17 +570,18 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       },
       {
         name: "Download compressed file",
-        text: "Upload cleanly to GitHub PRs, Discord, or Jira.",
+        text: "Upload cleanly to GitHub PRs, webhooks, or Jira.",
       },
     ],
     faqs: [
       {
         question: "Does this work for GitHub PR video attachments?",
         answer:
-          "Yes! GitHub free accounts cap video uploads at 10 MB, making the 9.5 MB preset a perfect fit.",
+          "Yes! GitHub caps issue/PR videos at 10 MB and accepts .mp4/.mov only — both handled automatically by this preset.",
       },
     ],
     relatedSlugs: [
+      "compress-video-for-github",
       "compress-video-for-discord",
       "compress-video-under-25mb",
       "video-to-gif-converter",
@@ -415,7 +594,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     title: "Compress Video Under 25 MB Free Without Watermark",
     h1: "Compress Video Under 25 MB",
     subtitle:
-      "Predictable 24 MB MP4 compression running at hardware speed inside Chrome, Safari, Edge, and Firefox.",
+      "Predictable H.264 MP4 compression running at hardware speed inside Chrome, Safari, Edge, and Firefox (or switch to 18 MB for raw-binary Gmail MIME).",
     metaDescription:
       "Compress MP4, MOV, or MKV videos under 25 MB privately in your browser. Zero upload latency, no watermarks.",
     keywords: [
@@ -423,17 +602,22 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       "reduce video to 25mb",
       "compress mp4 under 25mb online",
     ],
-    badge: "24 MB Target",
+    badge: "Under 25 MB",
     category: "compress",
     initialTab: "compress",
     defaultPlatformId: "gmail",
-    targetSizeMb: 24,
+    targetSizeMb: 18,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Predictable byte-budget rate control eliminates guesswork and multiple re-exports.",
+      "Defaults to 18 MB binary so SMTP Base64 MIME overhead (~35%) keeps email attachments below 25 MB; bump slider to 24 MB for web upload forms.",
+    specs: [
+      { label: "Email MIME Safe Binary", value: "18 MB default (lands ~24.3 MB after Base64 encoding)" },
+      { label: "Direct Web Form Uploads", value: "Raise slider to 24–24.5 MB for HTTP multipart portals" },
+      { label: "Hardware Encoding", value: "Zero-upload WebCodecs H.264 / AVC + AAC" },
+    ],
     howToSteps: [
       { name: "Drop file", text: "Choose any large video." },
-      { name: "Compress to 24 MB", text: "Automatic bitrate planner runs locally." },
+      { name: "Use 18 MB MIME-safe or 24 MB target", text: "Automatic bitrate planner computes exact bytes locally." },
       { name: "Save MP4", text: "Preview before/after quality and download." },
     ],
     faqs: [
@@ -441,9 +625,15 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
         question: "Are there daily limits or watermarks?",
         answer: "None at all. Compress unlimited files with zero branding.",
       },
+      {
+        question: "Should I pick 18 MB or 24 MB for a 25 MB portal?",
+        answer:
+          "Use 18 MB for email attachments (Base64 MIME encoding inflates binaries by ~35%). For normal HTTPS browser uploads (which don't Base64 encode), slide the target to 24 MB.",
+      },
     ],
     relatedSlugs: [
       "compress-video-for-gmail",
+      "compress-video-for-outlook",
       "compress-video-under-10mb",
       "compress-video-under-50mb",
     ],
@@ -455,9 +645,9 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     title: "Compress Video Under 50 MB Free Online (Zero Upload)",
     h1: "Compress Video Under 50 MB",
     subtitle:
-      "Keep crisp 1080p detail for multi-minute recordings while staying under 50 MB limits.",
+      "Keep crisp 1080p detail for Discord Nitro Basic, Slack workspaces, LMS coursework, and portal uploads under 50 MB.",
     metaDescription:
-      "Shrink videos under 50 MB for Slack, Canvas LMS, and cloud forms offline in your browser.",
+      "Shrink videos under 50 MB for Discord Nitro Basic, Slack, Canvas LMS, and cloud portals offline in your browser.",
     keywords: [
       "compress video under 50mb",
       "shrink mp4 under 50mb",
@@ -469,7 +659,8 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     defaultPlatformId: "slack",
     targetSizeMb: 48,
     defaultVideoFormat: "mp4",
-    benchmarkNote: "Tailored for course submissions, LMS portals, and Slack teams.",
+    benchmarkNote:
+      "Tailored for Discord Nitro Basic (50 MB), Slack, Google Workspace Enterprise Plus email, and Canvas LMS submissions.",
     howToSteps: [
       { name: "Load clip", text: "Select your recording locally." },
       { name: "Run 48 MB pass", text: "Hardware WebCodecs shrinks size quickly." },
@@ -484,6 +675,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     ],
     relatedSlugs: [
       "compress-video-for-slack",
+      "compress-video-for-discord",
       "compress-video-under-25mb",
       "reduce-mp4-file-size",
     ],
@@ -492,31 +684,42 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "compress-iphone-mov-video",
-    title: "Compress iPhone MOV Video Online Free - Convert HEVC to Compact MP4",
-    h1: "Compress iPhone MOV Video to Compact MP4",
+    title: "Compress iPhone MOV Video Free - Fix HEVC Lag & Convert to MP4",
+    h1: "Compress iPhone MOV (HEVC) to Compact MP4",
     subtitle:
-      "Turn huge 4K iPhone camera roll MOV clips into lightweight cross-platform H.264 MP4s privately.",
+      "Convert 10-bit HEVC (H.265) and variable-frame-rate iPhone camera roll MOV clips into smooth, universal H.264 MP4 privately on-device.",
     metaDescription:
-      "Shrink huge iPhone MOV videos and convert to universal MP4 offline in your browser. Zero cloud wait, full privacy.",
+      "Shrink huge iPhone HEVC MOV videos to universal H.264 MP4 offline in your browser. Fixes Windows/Premiere lag and portrait rotation with zero uploads.",
     keywords: [
       "compress iphone mov video",
+      "iphone hevc mov to mp4",
       "reduce iphone video size",
-      "mov compressor online free",
-      "shrink 4k iphone video",
+      "fix choppy iphone mov premiere",
     ],
-    badge: "MOV -> MP4 Shrink",
+    badge: "MOV HEVC -> MP4",
     category: "compress",
     initialTab: "compress",
-    targetSizeMb: 24,
+    targetSizeMb: 18,
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Automatically respects iPhone portrait rotation metadata and creates widely compatible H.264 MP4s.",
+      "iPhones record QuickTime MOV in 10-bit HEVC (H.265) with Variable Frame Rate (VFR), causing Windows, Android, and editing timelines to lag or reject files; transcoding to H.264 MP4 solves compatibility everywhere while baking rotation metadata cleanly.",
+    specs: [
+      { label: "iPhone Native Format", value: "QuickTime .mov using HEVC (H.265) / Variable Frame Rate" },
+      { label: "Universal Export Output", value: "Constant-compatible H.264 / AVC + AAC .mp4" },
+      { label: "Portrait Rotation Handling", value: "Auto-applies QuickTime display matrix during encode" },
+      { label: "Camera Tip for Future Shoots", value: "iPhone Settings → Camera → Formats → Most Compatible" },
+    ],
     howToSteps: [
-      { name: "Pick iPhone MOV", text: "Load directly from Files or Photos." },
-      { name: "Choose size or quality", text: "Shrink to 9.5 MB, 15.5 MB, or 24 MB." },
-      { name: "Save MP4", text: "Plays smoothly on Windows, Android, and browsers." },
+      { name: "Pick iPhone MOV", text: "Load directly from Files or Photos — private videos never upload." },
+      { name: "Choose size target or Quality mode", text: "Shrink to 9.5 MB (GitHub), 15.5 MB (WhatsApp), 18 MB (Gmail), or 19 MB (Discord)." },
+      { name: "Save H.264 MP4", text: "Plays cleanly on Windows, Android, Premiere Pro, and web browsers." },
     ],
     faqs: [
+      {
+        question: "Why do iPhone MOV files glitch or lag in Windows and editors?",
+        answer:
+          "Modern iPhones default to 10-bit High Efficiency (HEVC/H.265) with variable frame rate in .mov containers. Transcoding to H.264 MP4 ensures universal playback. For future shoots, set iPhone Settings -> Camera -> Formats -> Most Compatible.",
+      },
       {
         question: "Does it fix upside-down or rotated iPhone videos?",
         answer:
@@ -527,6 +730,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
       "mov-to-mp4-online",
       "compress-video-for-whatsapp",
       "compress-video-for-gmail",
+      "compress-video-for-discord",
     ],
     legacyToolHref: "/tools/video-compressor",
     legacyToolLabel: "Classic Video Compressor Tool",
@@ -813,9 +1017,9 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     title: "MOV to MP4 Converter Free Offline - Hardware WebCodecs Speed",
     h1: "Convert QuickTime MOV to Universal MP4",
     subtitle:
-      "Convert iPhone and macOS QuickTime `.mov` files into universally playable `.mp4` right on your device.",
+      "Turn Apple QuickTime `.mov` files (H.264 or iPhone 10-bit HEVC) into universally playable `.mp4` right on your device.",
     metaDescription:
-      "Convert MOV to MP4 free in your browser without file size upload limits. Fast WebCodecs conversion with optional compression.",
+      "Convert MOV to MP4 free in your browser without file size limits. Remuxes H.264/AAC at top speed or transcodes iPhone HEVC locally.",
     keywords: [
       "mov to mp4 converter",
       "convert quicktime mov to mp4 online",
@@ -826,17 +1030,22 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     initialTab: "compress",
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Fast container remux when MOV already uses H.264/AAC, or WebCodecs transcode for HEVC/ProRes sources.",
+      "Detects compatible H.264/AAC `.mov` sources vs Apple HEVC (H.265) / ProRes recordings; transcoding iPhone MOV to H.264 MP4 eliminates Windows Media Player codec prompts and editor scrubbing stutter.",
+    specs: [
+      { label: "Fast Path (H.264 + AAC MOV)", value: "Packet container remux or Fast-Start MP4 output" },
+      { label: "iPhone HEVC / 10-bit MOV", value: "Hardware WebCodecs transcode to universal H.264 MP4" },
+      { label: "Display Matrix Rotation", value: "Respects vertical/portrait phone orientation cleanly" },
+    ],
     howToSteps: [
       { name: "Drop MOV file", text: "Direct local access — zero cloud transfer." },
-      { name: "Keep MP4 output", text: "Choose high quality or specific MB target." },
-      { name: "Download MP4", text: "Compatible with Windows, Android, Slack, and web." },
+      { name: "Keep MP4 output", text: "Choose Quality mode to preserve crisp bitrate or target exact MB for sharing." },
+      { name: "Download MP4", text: "Compatible with Windows, Android, Slack, GitHub PRs, and web browsers." },
     ],
     faqs: [
       {
         question: "Is MOV to MP4 conversion instant for H.264 MOVs?",
         answer:
-          "Yes! Mediabunny copies compatible H.264 video packets directly when bitrate/size re-encoding isn't requested.",
+          "Yes! Mediabunny can stream-copy compatible H.264 video packets cleanly inside the Trim/Copy tab, or transcode iPhone HEVC to universal H.264 here.",
       },
     ],
     relatedSlugs: [
@@ -849,12 +1058,12 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "webm-to-mp4-converter",
-    title: "WebM to MP4 Converter Online Free - Browser Screen Recording Fix",
+    title: "WebM to MP4 Converter Online Free - Fix Unseekable Recordings",
     h1: "Convert WebM to MP4 in Browser",
     subtitle:
-      "Turn browser screen recordings and VP8/VP9/AV1 WebM files into crisp H.264 MP4s for editing software and iOS.",
+      "Fix Chrome/Loom MediaRecorder WebM files missing duration seek bars and convert VP8/VP9/AV1 clips into crisp H.264 MP4 for GitHub PRs, QuickTime & Premiere.",
     metaDescription:
-      "Convert WebM to MP4 offline in your browser free. Ideal for converting Loom/OBS/browser screen recordings to QuickTime & Premiere MP4.",
+      "Convert WebM screen recordings to seekable H.264 MP4 offline free. Fixes broken WebM timelines & unlocks GitHub PR, Premiere Pro, and iOS playback.",
     keywords: [
       "webm to mp4 converter",
       "convert screen recording webm to mp4",
@@ -865,20 +1074,26 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     initialTab: "compress",
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Solves the #1 headache of browser MediaRecorder WebM files: missing duration/seek metadata and Safari/Premiere incompatibility.",
+      "Fixes two real-world browser recording headaches at once: missing Matroska duration `Cues` (broken scrubbing bar) and portals like GitHub PRs, QuickTime, and iOS rejecting `.webm` uploads.",
+    specs: [
+      { label: "Input Codecs Supported", value: "VP8, VP9, AV1 + Opus/Vorbis inside `.webm`" },
+      { label: "Output Container", value: "Fast-Start MP4 (`moov` metadata written upfront)" },
+      { label: "Platform Compatibility Fixed", value: "GitHub Issues/PRs, QuickTime, Safari/iOS, Premiere Pro" },
+    ],
     howToSteps: [
-      { name: "Open WebM recording", text: "Even recordings with missing duration headers work." },
-      { name: "Select MP4 output", text: "Produces seekable Fast-Start MP4 with AAC audio." },
-      { name: "Download", text: "Ready for Final Cut, Premiere, WhatsApp, and iOS." },
+      { name: "Open WebM recording", text: "Even browser MediaRecorder recordings missing duration headers work cleanly." },
+      { name: "Select MP4 output", text: "Writes a complete Fast-Start seek index with H.264 video + AAC audio." },
+      { name: "Download MP4", text: "Ready for GitHub PR comments, Final Cut, Premiere, WhatsApp, and iOS." },
     ],
     faqs: [
       {
-        question: "Why won't my WebM screen recording seek properly in some players?",
+        question: "Why won't my WebM screen recording seek properly or upload to GitHub?",
         answer:
-          "MediaRecorder WebM files often omit duration cue tables. Converting to Fast-Start MP4 writes a complete seek index cleanly.",
+          "Browser MediaRecorder WebM streams often omit seek cue tables (`Cues`), and GitHub PRs only accept `.mp4`/`.mov` files. Converting to Fast-Start MP4 rebuilds full timeline seeking and universal compatibility.",
       },
     ],
     relatedSlugs: [
+      "compress-video-for-github",
       "mp4-to-webm-converter",
       "mkv-to-mp4-online",
       "compress-video-for-slack",
@@ -905,6 +1120,11 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     defaultVideoFormat: "webm",
     benchmarkNote:
       "Uses browser VP9 + Opus encoders for crisp small-footprint `<video>` embeds.",
+    specs: [
+      { label: "Output Codecs", value: "VP9 (hardware/software WebCodecs) + Opus audio" },
+      { label: "Ideal Use Cases", value: "Docs `<video>` embeds, lightweight marketing loops" },
+      { label: "Fallback Note", value: "Avoid `.webm` if targeting GitHub PR comments (use MP4)" },
+    ],
     howToSteps: [
       { name: "Drop MP4", text: "Runs 100% locally." },
       { name: "Output format: WebM", text: "Pre-selected for open web embeds." },
@@ -927,31 +1147,43 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "mkv-to-mp4-online",
-    title: "MKV to MP4 Converter Free Offline (OBS Recordings Ready)",
+    title: "MKV to MP4 Converter Free Offline (OBS & Premiere Pro Fix)",
     h1: "Convert MKV (OBS Recordings) to MP4",
     subtitle:
-      "Turn OBS Studio Matroska `.mkv` recordings into Adobe Premiere / DaVinci / mobile-ready `.mp4` locally without uploading gigabytes.",
+      "Turn crash-safe OBS Studio Matroska `.mkv` recordings into Adobe Premiere Pro, DaVinci, GitHub, and mobile-ready `.mp4` locally without uploading gigabytes.",
     metaDescription:
-      "Convert huge OBS MKV video files to MP4 right inside your browser with zero server upload. Remuxes H.264/AAC at top speed.",
+      "Convert huge OBS MKV files to MP4 offline in your browser with zero server upload. Fixes Adobe Premiere & GitHub MKV rejection fast.",
     keywords: [
       "mkv to mp4 converter online",
       "convert obs mkv to mp4 offline",
+      "mkv to mp4 premiere pro",
       "mkv to mp4 no upload",
     ],
-    badge: "MKV -> MP4",
+    badge: "OBS MKV -> MP4",
     category: "convert",
     initialTab: "compress",
     defaultVideoFormat: "mp4",
     benchmarkNote:
-      "Avoid uploading gigabyte OBS MKV recordings to slow websites — Mediabunny reads local chunks lazily via BlobSource!",
+      "Creators record OBS in `.mkv` so crashes never corrupt files, then hit Premiere Pro, Safari, and GitHub rejecting `.mkv`. Mediabunny reads local byte ranges lazily via `BlobSource` without uploading multi-gigabyte captures.",
+    specs: [
+      { label: "Why OBS Records .MKV", value: "Resilient against power loss/crashes unlike unfinalized `.mp4`" },
+      { label: "Editors Fixed", value: "Adobe Premiere Pro, Final Cut, QuickTime, GitHub PRs" },
+      { label: "Large-File Memory Profile", value: "Lazy byte-range demux via BlobSource (never uploads)" },
+      { label: "Quality Preservation", value: "Stream-copy compatible H.264/AAC or compress to target MB" },
+    ],
     howToSteps: [
       { name: "Open OBS MKV file", text: "Zero upload even on multi-hundred-MB recordings." },
-      { name: "Select Quality / Copy mode", text: "Remux or compress directly to MP4." },
-      { name: "Save MP4", text: "Ready for any NLE editor or mobile share." },
+      { name: "Pick Quality or Target MB", text: "Keep studio quality for editing or target 9.5 MB / 19 MB for GitHub / Discord." },
+      { name: "Save Fast-Start MP4", text: "Drops straight into Adobe Premiere Pro, DaVinci Resolve, or mobile chat." },
     ],
     faqs: [
       {
-        question: "Does Mediabunny read large MKVs into memory all at once?",
+        question: "Why does Adobe Premiere Pro refuse to import my OBS MKV file?",
+        answer:
+          "Premiere Pro dropped native Matroska (.mkv) import support. Converting to standard MP4 here lets you keep recording safely in OBS .mkv without uploading gigabytes to third-party servers.",
+      },
+      {
+        question: "Does Mediabunny read large MKVs into RAM all at once?",
         answer:
           "No, BlobSource slices only the needed byte ranges from disk during demuxing.",
       },
@@ -959,6 +1191,7 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
     relatedSlugs: [
       "mov-to-mp4-online",
       "webm-to-mp4-converter",
+      "compress-video-for-github",
       "extract-audio-from-mp4",
     ],
     legacyToolHref: "/tools/video-compressor",
@@ -1286,4 +1519,66 @@ export const MEDIA_SEO_PRESETS_MAP = new Map<string, MediaSeoPreset>(
 
 export function getMediaPresetBySlug(slug: string): MediaSeoPreset | undefined {
   return MEDIA_SEO_PRESETS_MAP.get(slug);
+}
+
+/**
+ * Returns factual, deterministic technical specifications tailored to each
+ * workflow preset for structured page rendering and screen-reader clarity.
+ */
+export function getPresetSpecs(preset: MediaSeoPreset): MediaPresetSpec[] {
+  if (preset.specs && preset.specs.length > 0) {
+    return preset.specs;
+  }
+
+  const engineLabel =
+    preset.category === "audio-ai"
+      ? preset.initialTab === "audio-ai" && !preset.defaultAudioFormat
+        ? "OpenAI Whisper ONNX in Web Worker (WebGPU with automatic WASM fallback)"
+        : "Browser WebCodecs / AudioBuffer + pure WASM encoders (100% offline)"
+      : preset.category === "share"
+        ? "WebCrypto AES-256-GCM (#fragment key) + WebRTC DropStream (OPFS)"
+        : "Mediabunny WebCodecs hardware encode / zero-loss packet stream-copy";
+
+  const formatLabel = preset.defaultAudioFormat
+    ? preset.defaultAudioFormat.toUpperCase()
+    : preset.initialTab === "gif-frames"
+      ? preset.slug.includes("gif")
+        ? "GIF89a (LZW Palette)"
+        : "PNG / WebP Stills"
+      : preset.initialTab === "audio-ai" && !preset.defaultAudioFormat
+        ? ".SRT, .VTT, .TXT + Timestamped Transcript"
+        : `${(preset.defaultVideoFormat ?? "mp4").toUpperCase()} (${preset.defaultCopyMode ? "Stream-Copy capable" : "H.264 / Fast-Start"})`;
+
+  const rows: MediaPresetSpec[] = [
+    { label: "Execution Engine", value: engineLabel },
+    { label: "Output Format", value: formatLabel },
+  ];
+
+  if (typeof preset.targetSizeMb === "number") {
+    rows.push({
+      label: "Default Target Ceiling",
+      value: `${preset.targetSizeMb} MB (6% mux headroom reserved automatically)`,
+    });
+  }
+
+  if (preset.defaultAspectRatio && preset.defaultAspectRatio !== "original") {
+    rows.push({
+      label: "Pre-Selected Aspect Crop",
+      value: `${preset.defaultAspectRatio} centered safe-frame (even dimensions enforced)`,
+    });
+  }
+
+  rows.push({
+    label: "Audio Handling",
+    value: preset.defaultMuteAudio
+      ? "Audio muted by default (allocates 100% bitrate to crisp video)"
+      : "Preserves crisp stereo audio (one-click Mute toggle supported)",
+  });
+
+  rows.push({
+    label: "Upload / Server Exposure",
+    value: "Zero server uploads — media stays strictly inside local RAM/disk",
+  });
+
+  return rows;
 }

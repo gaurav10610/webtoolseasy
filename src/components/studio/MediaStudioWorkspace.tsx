@@ -85,7 +85,7 @@ export default function MediaStudioWorkspace({
   const [selectedPlatformId, setSelectedPlatformId] = useState<string>(
     preset?.defaultPlatformId ?? "discord",
   );
-  const [targetMb, setTargetMb] = useState<number>(preset?.targetSizeMb ?? 9.5);
+  const [targetMb, setTargetMb] = useState<number>(preset?.targetSizeMb ?? 19);
   const [qualityPreset, setQualityPreset] =
     useState<QualityPresetId>("medium");
   const [maxDimension, setMaxDimension] = useState<number>(0); // 0 = auto / original
@@ -1111,7 +1111,7 @@ export default function MediaStudioWorkspace({
 
                     {compressMode === "target-size" ? (
                       <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
                           {PLATFORM_SIZE_PRESETS.map((plat) => {
                             const active =
                               selectedPlatformId === plat.id &&
