@@ -15,6 +15,9 @@ export const metadata: Metadata = {
     "multi-cursor collaboration",
     "code interview tool",
   ],
+  alternates: {
+    canonical: `${process.env.HOSTNAME || "https://webtoolseasy.com"}/codepair`,
+  },
   openGraph: {
     title: "CodePair - P2P Real-Time Collaborative Code Editor",
     description:

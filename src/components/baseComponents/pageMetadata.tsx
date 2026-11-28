@@ -2,8 +2,17 @@ import { CustomSvgIcon } from "../lib/icons";
 import ManUserIcon from "@/data/icons/man-user.svg";
 import WomenUserIcon from "@/data/icons/woman-user.svg";
 import { UpdatedBy } from "@/types/domain-entities";
-import { formatUpdatedAt } from "@/util/commonUtils";
-import { Typography } from "@mui/material";
+
+function formatDeterministicDate(dateInput: string): string {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return dateInput;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
 
 export function UpdatedByWithIcon({
   label = "Updated By:",
@@ -21,21 +30,15 @@ export function UpdatedByWithIcon({
           fontSize: "2rem",
         }}
       >
-        {updatedBy.gender === "F" ? (
-          <>
-            <WomenUserIcon />
-          </>
-        ) : (
-          <>
-            <ManUserIcon />
-          </>
-        )}
+        {updatedBy.gender === "F" ? <WomenUserIcon /> : <ManUserIcon />}
       </CustomSvgIcon>
-      <div className="flex flex-col">
-        <Typography variant="caption">{label}</Typography>
-        <Typography variant="caption" align="right" color="text.secondary">
+      <div className="flex flex-col text-left">
+        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+          {label}
+        </span>
+        <span className="text-xs text-slate-600 dark:text-slate-300">
           {updatedBy.name}
-        </Typography>
+        </span>
       </div>
     </div>
   );
@@ -48,12 +51,15 @@ export function UpdatedAt({
 }: Readonly<{ label?: string; updatedAt: string; className?: string }>) {
   return (
     <div className={className}>
-      <Typography variant="caption" align="right">
+      <span className="text-right text-xs font-semibold text-slate-800 dark:text-slate-100">
         {label}
-      </Typography>
-      <Typography variant="caption" align="right" color="text.secondary">
-        {formatUpdatedAt(new Date(updatedAt))}
-      </Typography>
+      </span>
+      <time
+        dateTime={updatedAt}
+        className="text-right text-xs text-slate-600 dark:text-slate-300"
+      >
+        {formatDeterministicDate(updatedAt)}
+      </time>
     </div>
   );
 }
@@ -63,12 +69,15 @@ export function PageMetadata({
   updatedAt,
 }: Readonly<{ updatedBy: UpdatedBy; updatedAt: string }>) {
   return (
-    <div className="flex flex-row w-full justify-between">
+    <div className="flex w-full flex-row justify-between gap-4">
       <UpdatedByWithIcon
         updatedBy={updatedBy}
-        className="flex flex-row gap-2"
+        className="flex flex-row items-center gap-2"
       />
-      <UpdatedAt updatedAt={updatedAt} className="flex flex-col" />
+      <UpdatedAt
+        updatedAt={updatedAt}
+        className="flex flex-col justify-center"
+      />
     </div>
   );
 }

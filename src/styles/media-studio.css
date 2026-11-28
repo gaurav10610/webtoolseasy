@@ -1,0 +1,122 @@
+/* Modern Web Guidance compliant Studio styling:
+   - color-scheme & accent-color with fallbacks
+   - scrollbar-color with fallback
+   - native <dialog> scroll containment on both dialog:modal and ::backdrop
+   - accessible :focus-visible rings
+   - below-fold content-visibility: auto
+*/
+
+:root {
+  color-scheme: light dark;
+  --studio-accent: #2563eb;
+  --studio-scrollbar-thumb: #94a3b8;
+  --studio-scrollbar-track: transparent;
+}
+
+.dark {
+  --studio-accent: #3b82f6;
+  --studio-scrollbar-thumb: #475569;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--studio-accent);
+}
+
+@supports not (accent-color: auto) {
+  input[type="range"] {
+    cursor: pointer;
+  }
+  progress::-webkit-progress-value {
+    background-color: var(--studio-accent);
+  }
+}
+
+.studio-scroll {
+  scrollbar-color: var(--studio-scrollbar-thumb) var(--studio-scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .studio-scroll {
+    scrollbar-width: auto;
+  }
+  .studio-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .studio-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--studio-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+.studio-progress {
+  height: 0.65rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 0;
+  background-color: rgba(148, 163, 184, 0.25);
+}
+
+.studio-progress::-webkit-progress-bar {
+  background-color: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.studio-progress::-webkit-progress-value {
+  background-color: var(--studio-accent);
+  border-radius: 9999px;
+}
+
+/* Native <dialog> modal scroll containment (both rules mandatory) */
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-height: min(90dvh, 760px);
+  max-width: min(94vw, 600px);
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 0;
+  background-color: var(--mui-palette-background-paper, #ffffff);
+  color: inherit;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35);
+}
+
+dialog.studio-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.64);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Visible focus rings for keyboard users */
+.studio-focus:focus-visible,
+.studio-dialog button:focus-visible,
+.studio-dialog a:focus-visible,
+.studio-dialog input:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+/* Defer below-fold heavy marketing/SEO cards without hurting LCP */
+.defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

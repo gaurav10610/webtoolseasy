@@ -7,12 +7,27 @@ const BUFFER_LOW_THRESHOLD = 512 * 1024; // 512 KB threshold to resume sending
 const DEFAULT_SIGNALING_URL =
   process.env.NEXT_PUBLIC_SIGNALING_URL || "wss://webtoolseasy-signaling.gaurav10610.workers.dev";
 
-const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [
+const OPFS_STREAM_THRESHOLD_BYTES = 25 * 1024 * 1024; // 25 MB: spill chunks straight to OPFS disk instead of RAM
+
+function buildIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
     { urls: "stun:stun2.l.google.com:19302" },
-  ],
+  ];
+  const turnUrl = process.env.NEXT_PUBLIC_TURN_URL;
+  if (turnUrl) {
+    servers.push({
+      urls: turnUrl,
+      username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+      credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+    });
+  }
+  return servers;
+}
+
+const RTC_CONFIG: RTCConfiguration = {
+  iceServers: buildIceServers(),
 };
 
 export interface DropStreamCallbacks {
@@ -48,6 +63,11 @@ export class DropStreamClient {
   // Receiving state
   private currentIncomingFile: FileItem | null = null;
   private incomingChunks: ArrayBuffer[] = [];
+  private incomingOpfsFileName: string | null = null;
+  private incomingOpfsHandle: FileSystemFileHandle | null = null;
+  private incomingOpfsWriter: FileSystemWritableFileStream | null = null;
+  private incomingWriteChain: Promise<void> = Promise.resolve();
+  private opfsFilesByDownloadUrl: Map<string, string> = new Map();
   private incomingTotalChunks: number = 0;
   private incomingChunkCount: number = 0;
   private lastSpeedCalculationTime: number = 0;
@@ -444,37 +464,26 @@ export class DropStreamClient {
           this.files.set(msg.fileId, item);
           this.currentIncomingFile = item;
           this.incomingChunks = [];
+          this.incomingOpfsFileName = null;
+          this.incomingOpfsHandle = null;
+          this.incomingOpfsWriter = null;
+          this.incomingWriteChain = Promise.resolve();
           this.incomingTotalChunks = msg.totalChunks || Math.ceil(msg.size / CHUNK_SIZE);
           this.incomingChunkCount = 0;
           this.lastSpeedCalculationTime = Date.now();
           this.bytesTransferredSinceLastCheck = 0;
+
+          if (msg.size >= OPFS_STREAM_THRESHOLD_BYTES) {
+            void this.initOpfsWriterForIncoming(msg.fileId);
+          }
+
           this.notifyQueueUpdate();
         }
         break;
 
       case "file_complete":
         if (this.currentIncomingFile && this.currentIncomingFile.id === msg.fileId) {
-          const blob = new Blob(this.incomingChunks, {
-            type: this.currentIncomingFile.type,
-          });
-          const downloadUrl = URL.createObjectURL(blob);
-          this.createdObjectUrls.add(downloadUrl);
-
-          this.currentIncomingFile.status = "completed";
-          this.currentIncomingFile.progress = 100;
-          this.currentIncomingFile.downloadUrl = downloadUrl;
-          this.currentIncomingFile.bytesTransferred = this.currentIncomingFile.size;
-          this.currentIncomingFile.speedBytesPerSec = 0;
-          this.currentIncomingFile.etaSeconds = 0;
-          this.notifyQueueUpdate();
-
-          // Auto-trigger download
-          this.triggerDownload(downloadUrl, this.currentIncomingFile.name);
-
-          // Reset incoming state and release chunk references for GC
-          this.currentIncomingFile = null;
-          this.incomingChunks.length = 0;
-          this.incomingChunks = [];
+          void this.finalizeIncomingFile(this.currentIncomingFile);
         }
         break;
 
@@ -484,6 +493,7 @@ export class DropStreamClient {
           f.status = "cancelled";
           this.notifyQueueUpdate();
           if (this.currentIncomingFile?.id === msg.fileId) {
+            void this.abortIncomingOpfsWriter();
             this.currentIncomingFile = null;
             this.incomingChunks = [];
           }
@@ -492,10 +502,112 @@ export class DropStreamClient {
     }
   }
 
+  private async initOpfsWriterForIncoming(fileId: string): Promise<void> {
+    this.incomingWriteChain = this.incomingWriteChain.then(async () => {
+      try {
+        if (typeof navigator === "undefined" || !navigator.storage?.getDirectory) {
+          return;
+        }
+        const root = await navigator.storage.getDirectory();
+        const opfsName = `dropstream-${fileId}.bin`;
+        const handle = await root.getFileHandle(opfsName, { create: true });
+        if (typeof handle.createWritable !== "function") {
+          return;
+        }
+        const writer = await handle.createWritable();
+        this.incomingOpfsFileName = opfsName;
+        this.incomingOpfsHandle = handle;
+        this.incomingOpfsWriter = writer;
+        // Flush any chunks that arrived while OPFS was opening
+        if (this.incomingChunks.length > 0) {
+          const buffered = this.incomingChunks.splice(0, this.incomingChunks.length);
+          for (const buf of buffered) {
+            await writer.write(buf);
+          }
+        }
+      } catch {
+        // Fallback smoothly to in-memory chunk buffering
+        this.incomingOpfsWriter = null;
+        this.incomingOpfsHandle = null;
+        this.incomingOpfsFileName = null;
+      }
+    });
+  }
+
+  private async abortIncomingOpfsWriter(): Promise<void> {
+    const fileName = this.incomingOpfsFileName;
+    const writer = this.incomingOpfsWriter;
+    this.incomingOpfsWriter = null;
+    this.incomingOpfsHandle = null;
+    this.incomingOpfsFileName = null;
+    if (writer) {
+      try {
+        await writer.abort();
+      } catch {}
+    }
+    if (fileName && navigator.storage?.getDirectory) {
+      try {
+        const root = await navigator.storage.getDirectory();
+        await root.removeEntry(fileName);
+      } catch {}
+    }
+  }
+
+  private async finalizeIncomingFile(item: FileItem): Promise<void> {
+    await this.incomingWriteChain;
+
+    let blob: Blob;
+    if (this.incomingOpfsWriter && this.incomingOpfsHandle && this.incomingOpfsFileName) {
+      try {
+        await this.incomingOpfsWriter.close();
+        const diskFile = await this.incomingOpfsHandle.getFile();
+        blob = diskFile;
+      } catch {
+        blob = new Blob(this.incomingChunks, { type: item.type });
+      }
+    } else {
+      blob = new Blob(this.incomingChunks, { type: item.type });
+    }
+
+    const downloadUrl = URL.createObjectURL(blob);
+    this.createdObjectUrls.add(downloadUrl);
+    if (this.incomingOpfsFileName) {
+      this.opfsFilesByDownloadUrl.set(downloadUrl, this.incomingOpfsFileName);
+    }
+
+    item.status = "completed";
+    item.progress = 100;
+    item.downloadUrl = downloadUrl;
+    item.bytesTransferred = item.size;
+    item.speedBytesPerSec = 0;
+    item.etaSeconds = 0;
+    this.notifyQueueUpdate();
+
+    this.triggerDownload(downloadUrl, item.name);
+
+    this.currentIncomingFile = null;
+    this.incomingChunks.length = 0;
+    this.incomingChunks = [];
+    this.incomingOpfsWriter = null;
+    this.incomingOpfsHandle = null;
+    this.incomingOpfsFileName = null;
+  }
+
   private handleIncomingChunk(chunk: ArrayBuffer): void {
     if (!this.currentIncomingFile) return;
 
-    this.incomingChunks.push(chunk);
+    if (this.incomingOpfsWriter) {
+      const writer = this.incomingOpfsWriter;
+      this.incomingWriteChain = this.incomingWriteChain.then(async () => {
+        try {
+          await writer.write(chunk);
+        } catch {
+          this.incomingChunks.push(chunk);
+        }
+      });
+    } else {
+      this.incomingChunks.push(chunk);
+    }
     this.incomingChunkCount++;
     this.currentIncomingFile.bytesTransferred += chunk.byteLength;
     this.bytesTransferredSinceLastCheck += chunk.byteLength;
@@ -655,11 +767,24 @@ export class DropStreamClient {
     }
   }
 
+  private cleanupOpfsForUrl(url: string): void {
+    const fileName = this.opfsFilesByDownloadUrl.get(url);
+    if (!fileName) return;
+    this.opfsFilesByDownloadUrl.delete(url);
+    if (typeof navigator !== "undefined" && navigator.storage?.getDirectory) {
+      void navigator.storage
+        .getDirectory()
+        .then((root) => root.removeEntry(fileName))
+        .catch(() => {});
+    }
+  }
+
   public revokeAllObjectUrls(): void {
     for (const url of this.createdObjectUrls) {
       try {
         URL.revokeObjectURL(url);
       } catch {}
+      this.cleanupOpfsForUrl(url);
     }
     this.createdObjectUrls.clear();
   }
@@ -673,6 +798,7 @@ export class DropStreamClient {
             URL.revokeObjectURL(item.downloadUrl);
             this.createdObjectUrls.delete(item.downloadUrl);
           } catch {}
+          this.cleanupOpfsForUrl(item.downloadUrl);
         }
       } else {
         remaining.set(id, item);

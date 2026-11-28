@@ -4,7 +4,6 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import "highlight.js/styles/github-dark.css";
-import { Typography } from "@mui/material";
 import { MermaidDiagram } from "@/components/MermaidDiagram";
 
 interface ServerMarkdownRendererProps {
@@ -15,117 +14,76 @@ export const ServerMarkdownRenderer: React.FC<ServerMarkdownRendererProps> = ({
   content,
 }) => {
   return (
-    <div className="markdown-content">
+    <div className="markdown-content text-slate-800 dark:text-slate-200">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight, rehypeRaw]}
         components={{
           h1: ({ children }) => (
-            <Typography variant="h3" component="h1" gutterBottom sx={{ mt: 4 }}>
+            <h1 className="mt-8 mb-3 text-2xl font-bold text-slate-900 md:text-3xl dark:text-white">
               {children}
-            </Typography>
+            </h1>
           ),
           h2: ({ children }) => (
-            <Typography variant="h4" component="h2" gutterBottom sx={{ mt: 3 }}>
+            <h2 className="mt-7 mb-2.5 text-xl font-bold text-slate-900 md:text-2xl dark:text-white">
               {children}
-            </Typography>
+            </h2>
           ),
           h3: ({ children }) => (
-            <Typography variant="h5" component="h3" gutterBottom sx={{ mt: 2 }}>
+            <h3 className="mt-5 mb-2 text-lg font-semibold text-slate-900 md:text-xl dark:text-white">
               {children}
-            </Typography>
+            </h3>
           ),
           h4: ({ children }) => (
-            <Typography variant="h6" component="h4" gutterBottom sx={{ mt: 2 }}>
+            <h4 className="mt-4 mb-2 text-base font-semibold text-slate-900 md:text-lg dark:text-white">
               {children}
-            </Typography>
+            </h4>
           ),
           p: ({ children }) => (
-            <Typography
-              variant="body1"
-              paragraph
-              sx={{ lineHeight: 1.8, mb: 2 }}
-            >
+            <p className="mb-4 text-base leading-relaxed text-slate-700 dark:text-slate-200">
               {children}
-            </Typography>
+            </p>
           ),
           a: ({ href, children }) => (
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              style={{
-                color: "#007AFF",
-                textDecoration: "underline",
-                textUnderlineOffset: "4px",
-              }}
+              className="text-blue-600 underline underline-offset-4 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
             >
               {children}
             </a>
           ),
           ul: ({ children }) => (
-            <ul
-              style={{
-                paddingLeft: "0",
-                marginLeft: "24px",
-                marginBottom: "16px",
-                listStylePosition: "outside",
-              }}
-            >
+            <ul className="mb-4 ml-6 list-disc space-y-1.5 text-slate-700 dark:text-slate-200">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol
-              style={{
-                paddingLeft: "0",
-                marginLeft: "24px",
-                marginBottom: "16px",
-                listStylePosition: "outside",
-              }}
-            >
+            <ol className="mb-4 ml-6 list-decimal space-y-1.5 text-slate-700 dark:text-slate-200">
               {children}
             </ol>
           ),
           li: ({ children }) => (
-            <li
-              style={{
-                marginBottom: "8px",
-                lineHeight: "1.8",
-                fontSize: "1rem",
-              }}
-            >
-              <span style={{ display: "inline" }}>{children}</span>
-            </li>
+            <li className="text-base leading-relaxed">{children}</li>
           ),
           code: ({ className, children }) => {
             const match = /language-(\w+)/.exec(className || "");
             const isMermaid = match && match[1] === "mermaid";
 
             if (isMermaid) {
-              // Use client component for mermaid diagrams
               const code = String(children).trim();
               return <MermaidDiagram code={code} />;
             }
 
-            // Inline code
             if (!className) {
               return (
-                <code
-                  style={{
-                    backgroundColor: "#f5f5f5",
-                    padding: "2px 6px",
-                    borderRadius: "4px",
-                    fontFamily: "monospace",
-                    fontSize: "0.9em",
-                  }}
-                >
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-slate-800 dark:bg-slate-800 dark:text-slate-200">
                   {children}
                 </code>
               );
             }
 
-            // Code block - server-rendered
             return (
               <pre className={className}>
                 <code>{children}</code>
@@ -133,88 +91,47 @@ export const ServerMarkdownRenderer: React.FC<ServerMarkdownRendererProps> = ({
             );
           },
           blockquote: ({ children }) => (
-            <blockquote
-              style={{
-                borderLeft: "4px solid #007AFF",
-                paddingLeft: "16px",
-                marginLeft: 0,
-                marginRight: 0,
-                color: "#666",
-                fontStyle: "italic",
-              }}
-            >
+            <blockquote className="my-4 border-l-4 border-blue-500 pl-4 italic text-slate-600 dark:text-slate-300">
               {children}
             </blockquote>
           ),
           table: ({ children }) => (
-            <div style={{ overflowX: "auto", marginBottom: "16px" }}>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  border: "1px solid #ddd",
-                }}
-              >
+            <div className="mb-4 overflow-x-auto">
+              <table className="w-full border-collapse border border-slate-200 dark:border-slate-700">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead style={{ backgroundColor: "#f5f5f5" }}>{children}</thead>
+            <thead className="bg-slate-100 dark:bg-slate-800">{children}</thead>
           ),
           th: ({ children }) => (
-            <th
-              style={{
-                border: "1px solid #ddd",
-                padding: "12px",
-                textAlign: "left",
-                fontWeight: 600,
-              }}
-            >
+            <th className="border border-slate-200 p-3 text-left font-semibold text-slate-900 dark:border-slate-700 dark:text-white">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td
-              style={{
-                border: "1px solid #ddd",
-                padding: "12px",
-              }}
-            >
+            <td className="border border-slate-200 p-3 text-slate-700 dark:border-slate-700 dark:text-slate-200">
               {children}
             </td>
           ),
           tr: ({ children }) => <tr>{children}</tr>,
           strong: ({ children }) => (
-            <strong style={{ fontWeight: 600 }}>{children}</strong>
+            <strong className="font-semibold text-slate-900 dark:text-white">
+              {children}
+            </strong>
           ),
           em: ({ children }) => <em>{children}</em>,
           hr: () => (
-            <hr
-              style={{
-                border: "none",
-                borderTop: "1px solid #ddd",
-                margin: "32px 0",
-              }}
-            />
+            <hr className="my-8 border-t border-slate-200 dark:border-slate-800" />
           ),
           img: ({ src, alt }) => (
-            <span
-              style={{
-                display: "block",
-                marginBottom: "16px",
-                position: "relative",
-              }}
-            >
+            <span className="relative mb-4 block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
                 alt={alt || ""}
-                style={{
-                  maxWidth: "100%",
-                  height: "auto",
-                  borderRadius: "8px",
-                }}
+                className="h-auto max-w-full rounded-lg"
               />
             </span>
           ),

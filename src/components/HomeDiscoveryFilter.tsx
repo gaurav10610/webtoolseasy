@@ -173,7 +173,7 @@ export function HomeDiscoveryFilter({
           <input
             type="text"
             name="search"
-            placeholder="Search 115+ tools by name or category..."
+            placeholder="Search tools by name or category..."
             value={searchQuery}
             onChange={handleSearchChange}
             aria-label="Search tools"

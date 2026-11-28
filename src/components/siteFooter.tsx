@@ -32,29 +32,36 @@ function XIcon({ className = "w-4 h-4" }: { className?: string }) {
 
 const footerGroups = [
   {
-    title: "Flagship Suites",
+    title: "Media Studio & P2P Suites",
     links: [
+      { href: "/", label: "Browser Media Studio (Home)" },
+      { href: "/media", label: "All 28 Media Presets" },
+      { href: "/media/compress-video-for-discord", label: "Discord 9.5 MB Compressor" },
+      { href: "/media/transcribe-video-to-srt-offline", label: "Whisper AI .SRT Subtitles" },
       { href: "/drop", label: "DropStream (P2P Transfer)" },
       { href: "/beam", label: "BeamSuite (Camera to OBS)" },
       { href: "/codepair", label: "CodePair (Collaborative IDE)" },
-      { href: "/studio", label: "LocalStudio (Media Tools)" },
     ],
   },
   {
-    title: "Architecture & Privacy",
+    title: "Popular Web Utilities",
     links: [
+      { href: "/tools", label: "All 100+ Client-Side Tools" },
+      { href: "/tools/category/dev-tools", label: "Developer & JSON Tools" },
+      { href: "/tools/category/pdf-tools", label: "Private PDF Suite" },
+      { href: "/tools/category/image-tools", label: "Image Compress & Crop" },
+      { href: "/tools/video-compressor", label: "Video Compressor" },
+      { href: "/tools/video-editor", label: "Video Trimmer & Editor" },
+      { href: "/s", label: "Decrypt .wte / Share Link" },
+    ],
+  },
+  {
+    title: "Architecture & Guides",
+    links: [
+      { href: "/blog", label: "All Engineering Guides" },
       { href: "/blog/offline-web-tools-guide", label: "Zero-Cloud Architecture" },
       { href: "/blog/secure-password-generation-guide", label: "Client-Side Cryptography" },
       { href: "/blog/privacy-first-pdf-tools-guide", label: "Private Document Security" },
-      { href: "/blog/rest-api-jwt-authentication-guide", label: "JWT & Token Inspection" },
-    ],
-  },
-  {
-    title: "Engineering Guides",
-    links: [
-      { href: "/blog", label: "All Technical Guides" },
-      { href: "/blog/client-side-json-formatting-guide", label: "Client-Side JSON Guide" },
-      { href: "/blog/free-developer-tools-guide", label: "Modern Developer Workflows" },
       { href: "/blog/private-image-compression-guide", label: "In-Browser Media Processing" },
     ],
   },

@@ -35,23 +35,9 @@ export default function BackgroundRemover({
   const [error, setError] = useState<string>("");
   const [threshold, setThreshold] = useState<number>(128);
   const [smoothing, setSmoothing] = useState<number>(2);
-  const [accelerationMode, setAccelerationMode] = useState("Canvas 2D");
+  const [accelerationMode] = useState("Canvas 2D Edge Keying");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const gpuNavigator = navigator as Navigator & { gpu?: unknown };
-    if (gpuNavigator.gpu) {
-      setAccelerationMode("WebGPU-assisted");
-      return;
-    }
-
-    const glCanvas = document.createElement("canvas");
-    const gl = glCanvas.getContext("webgl2") || glCanvas.getContext("webgl");
-    if (gl) {
-      setAccelerationMode("WebGL-assisted");
-    }
-  }, []);
 
   // Handle file upload
   const handleFileSelect = useCallback(
@@ -343,9 +329,7 @@ export default function BackgroundRemover({
                   variant="caption"
                   className="block text-slate-600 dark:text-slate-300"
                 >
-                  Engine: {accelerationMode}. Enhanced edge feathering uses a
-                  Canvas mask with WebGL/WebGPU-assisted smoothing when
-                  available.
+                  Engine: {accelerationMode}. Removes solid or high-contrast backdrops locally using Canvas 2D corner color sampling and edge feathering.
                 </Typography>
                 <div>
                   <Typography variant="body2" className="mb-2">

@@ -10,3 +10,8 @@ bindings = [
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SignalingRoom"]
+
+# Optional Zero-Knowledge Encrypted Cloud Vault (uncomment after enabling R2 in Cloudflare Dashboard):
+# [[r2_buckets]]
+# binding = "SHARE_BUCKET"
+# bucket_name = "webtoolseasy-shares"
