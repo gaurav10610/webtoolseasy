@@ -157,7 +157,13 @@ function DecryptShareInner() {
                 id="wte-file-input"
                 type="file"
                 accept=".wte,application/octet-stream"
-                onChange={(e) => setLocalPackageFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setLocalPackageFile(e.target.files?.[0] ?? null);
+                  if (status === "error") {
+                    setStatus("idle");
+                    setErrorText("");
+                  }
+                }}
                 className="block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
               />
             </div>
@@ -174,7 +180,13 @@ function DecryptShareInner() {
               id="wte-key-input"
               type="text"
               value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
+              onChange={(e) => {
+                setKeyInput(e.target.value);
+                if (status === "error") {
+                  setStatus("idle");
+                  setErrorText("");
+                }
+              }}
               placeholder="Paste the decryption key after #k=..."
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />

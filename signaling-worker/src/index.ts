@@ -47,6 +47,18 @@ export class SignalingRoom extends DurableObject {
       joinedAt: Date.now(),
     };
 
+    // Deduplicate stale WebSocket connections sharing the same peerId (e.g. rapid page reload)
+    for (const existing of this.ctx.getWebSockets()) {
+      try {
+        const existingPeer = existing.deserializeAttachment() as PeerAttachment | null;
+        if (existingPeer?.peerId === peerId) {
+          existing.close(4000, "Superseded by reconnect");
+        }
+      } catch {
+        // Ignore already closed socket
+      }
+    }
+
     // Accept WebSocket with tag = peerId for O(1) lookup
     this.ctx.acceptWebSocket(server, [peerId]);
     server.serializeAttachment(attachment);
@@ -56,6 +68,7 @@ export class SignalingRoom extends DurableObject {
     const existingPeers = existingSockets
       .map((s) => {
         try {
+          if (s === server || s.readyState !== 1) return null;
           return s.deserializeAttachment() as PeerAttachment | null;
         } catch {
           return null;
@@ -153,7 +166,8 @@ export class SignalingRoom extends DurableObject {
   // WebSocket closed (handles cleanup and informs remaining peers)
   async webSocketClose(ws: WebSocket, code: number, reason: string, wasClean: boolean): Promise<void> {
     const peer = ws.deserializeAttachment() as PeerAttachment | null;
-    if (peer?.peerId) {
+    // Skip peer_left notification when this socket was explicitly superseded by a rapid reconnect (4000)
+    if (peer?.peerId && code !== 4000) {
       this.broadcast(
         JSON.stringify({
           type: "peer_left",
@@ -162,7 +176,11 @@ export class SignalingRoom extends DurableObject {
         peer.peerId
       );
     }
-    ws.close(code, "Closed by server");
+    try {
+      ws.close(code, "Closed by server");
+    } catch {
+      // Socket may already be closed
+    }
   }
 
   async webSocketError(ws: WebSocket, error: unknown): Promise<void> {

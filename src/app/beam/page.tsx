@@ -41,6 +41,26 @@ export default function BeamSuitePage() {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const clientRef = useRef<BeamClient | null>(null);
+  const roleRef = useRef<BeamRole>(role);
+  const qualityRef = useRef<StreamQuality>(quality);
+  const captureSourceRef = useRef<CaptureSource>(captureSource);
+  const isCleanViewRef = useRef<boolean>(isCleanView);
+
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
+
+  useEffect(() => {
+    qualityRef.current = quality;
+  }, [quality]);
+
+  useEffect(() => {
+    captureSourceRef.current = captureSource;
+  }, [captureSource]);
+
+  useEffect(() => {
+    isCleanViewRef.current = isCleanView;
+  }, [isCleanView]);
 
   // Synchronize local video stream to DOM video element
   const handleLocalVideoRef = useCallback((el: HTMLVideoElement | null) => {
@@ -151,48 +171,85 @@ export default function BeamSuitePage() {
 
     let initialRole: BeamRole = "receiver";
     let initialRoom = "";
+    let initialSource: CaptureSource = "camera";
+    let initialQuality: StreamQuality = "1080p30";
 
     if (viewRoom) {
       initialRole = "receiver";
-      initialRoom = viewRoom.toUpperCase().trim();
+      initialRoom = P2PPersistence.normalizeRoomCode(viewRoom);
       setIsCleanView(true);
+      isCleanViewRef.current = true;
     } else if (pushRoom) {
       initialRole = "sender";
-      initialRoom = pushRoom.toUpperCase().trim();
+      initialRoom = P2PPersistence.normalizeRoomCode(pushRoom);
     } else if (roomParam) {
-      initialRoom = roomParam.toUpperCase().trim();
+      initialRoom = P2PPersistence.normalizeRoomCode(roomParam);
       initialRole = roleParam === "sender" ? "sender" : "receiver";
-      if (cleanParam === "true") setIsCleanView(true);
+      if (cleanParam === "true") {
+        setIsCleanView(true);
+        isCleanViewRef.current = true;
+      }
     } else if (savedSession?.roomId) {
       initialRoom = savedSession.roomId;
       const metaRole = savedSession.metadata?.role as BeamRole | undefined;
+      const metaSource = savedSession.metadata?.captureSource as CaptureSource | undefined;
+      const metaQuality = savedSession.metadata?.quality as StreamQuality | undefined;
       initialRole = metaRole || "receiver";
+      if (metaSource) initialSource = metaSource;
+      if (metaQuality) initialQuality = metaQuality;
       setIsRestoredSession(true);
     }
 
     setRole(initialRole);
+    roleRef.current = initialRole;
+    setCaptureSource(initialSource);
+    captureSourceRef.current = initialSource;
+    setQuality(initialQuality);
+    qualityRef.current = initialQuality;
+
     if (initialRoom) {
       setRoomId(initialRoom);
       generateQrCode(initialRoom);
     }
 
     const client = new BeamClient(initialRole, {
-      onStatusChange: (s) => setStatus(s),
+      onStatusChange: (s) => {
+        setStatus(s);
+        if (s === "streaming") {
+          setErrorMessage("");
+        }
+      },
       onRoomJoined: (id) => {
         setRoomId(id);
         generateQrCode(id);
         P2PPersistence.saveSession("beam", {
           roomId: id,
-          metadata: { role: initialRole, quality },
+          metadata: {
+            role: roleRef.current,
+            quality: qualityRef.current,
+            captureSource: captureSourceRef.current,
+          },
         });
         P2PPersistence.syncUrl({
           room: id,
-          role: initialRole,
-          clean: isCleanView ? "true" : null,
+          role: roleRef.current,
+          clean: isCleanViewRef.current ? "true" : null,
         });
       },
       onRemoteStream: (stream) => {
         setRemoteStream(stream);
+        if (!stream) {
+          setHasRemoteVideoFrames(false);
+        }
+      },
+      onPeerLeft: () => {
+        setRemoteStream(null);
+        setHasRemoteVideoFrames(false);
+      },
+      onLocalStreamEnded: () => {
+        setLocalStream(null);
+        setIsTorchActive(false);
+        setErrorMessage("Media stream ended. Click Camera Stream or Share Screen below to resume.");
       },
       onTallyChange: (onAir) => setIsOnAir(onAir),
       onError: (err) => setErrorMessage(err),
@@ -202,17 +259,21 @@ export default function BeamSuitePage() {
 
     if (initialRoom) {
       if (initialRole === "sender") {
-        // If sender has direct push or user gesture, attempt camera
-        client.startCamera("environment", "1080p30").then((stream) => {
-          setLocalStream(stream);
-          client.joinRoom(initialRoom);
-        }).catch((err) => {
-          console.warn("Camera start deferred to user click:", err);
-          // Still join room so receiver knows sender is present
-          client.joinRoom(initialRoom);
-        });
+        if (initialSource === "screen") {
+          // Screen sharing requires a fresh user click after reload; join room immediately and prompt
+          void client.joinRoom(initialRoom);
+        } else {
+          // If sender has direct push or previously granted camera permission, attempt camera
+          client.startCamera("environment", initialQuality).then((stream) => {
+            setLocalStream(stream);
+            void client.joinRoom(initialRoom);
+          }).catch((err) => {
+            console.warn("Camera start deferred to user click:", err);
+            void client.joinRoom(initialRoom);
+          });
+        }
       } else {
-        client.joinRoom(initialRoom);
+        void client.joinRoom(initialRoom);
       }
     }
 
@@ -231,9 +292,46 @@ export default function BeamSuitePage() {
     };
   }, []);
 
+  const handleJoinRoomAsReceiver = async (rawCode: string) => {
+    const clean = P2PPersistence.normalizeRoomCode(rawCode);
+    if (clean.length < 3) {
+      setErrorMessage("Please enter a valid room code (at least 3 characters).");
+      return;
+    }
+    setErrorMessage("");
+    setRole("receiver");
+    roleRef.current = "receiver";
+    setIsRestoredSession(false);
+    setRemoteStream(null);
+    setHasRemoteVideoFrames(false);
+    setRoomId(clean);
+    generateQrCode(clean);
+
+    P2PPersistence.saveSession("beam", {
+      roomId: clean,
+      metadata: { role: "receiver", quality: qualityRef.current },
+    });
+    P2PPersistence.syncUrl({
+      room: clean,
+      role: "receiver",
+      clean: isCleanViewRef.current ? "true" : null,
+    });
+
+    if (clientRef.current) {
+      clientRef.current.stopMedia();
+      setLocalStream(null);
+      clientRef.current.role = "receiver";
+      await clientRef.current.joinRoom(clean);
+    }
+  };
+
   const handleCreateReceiverRoom = async () => {
     setErrorMessage("");
     setRole("receiver");
+    roleRef.current = "receiver";
+    setIsRestoredSession(false);
+    setRemoteStream(null);
+    setHasRemoteVideoFrames(false);
     let code = "";
     try {
       const res = await fetch("https://webtoolseasy-signaling.gaurav10610.workers.dev/new-room");
@@ -246,32 +344,41 @@ export default function BeamSuitePage() {
     }
 
     if (!code) code = generateRandomCode();
+    code = P2PPersistence.normalizeRoomCode(code);
     setRoomId(code);
     generateQrCode(code);
 
     P2PPersistence.saveSession("beam", {
       roomId: code,
-      metadata: { role: "receiver", quality },
+      metadata: { role: "receiver", quality: qualityRef.current },
     });
     P2PPersistence.syncUrl({ room: code, role: "receiver" });
 
     if (clientRef.current) {
+      clientRef.current.stopMedia();
+      setLocalStream(null);
       clientRef.current.role = "receiver";
-      clientRef.current.joinRoom(code);
+      void clientRef.current.joinRoom(code);
     }
   };
 
-  const handleStartSender = async (targetRoom?: string) => {
+  const handleStartSender = async (targetRoom?: string, overrideQuality?: StreamQuality) => {
     setErrorMessage("");
     setIsStartingMedia(true);
 
-    const code = (targetRoom || roomId || joinInput.trim() || generateRandomCode()).toUpperCase().trim();
+    const activeQuality = overrideQuality || qualityRef.current;
+    const code = P2PPersistence.normalizeRoomCode(
+      targetRoom || roomId || joinInput.trim() || generateRandomCode()
+    );
 
     if (clientRef.current) {
       clientRef.current.role = "sender";
+      roleRef.current = "sender";
       try {
-        const stream = await clientRef.current.startCamera("environment", quality);
+        const stream = await clientRef.current.startCamera("environment", activeQuality);
         setLocalStream(stream);
+        setCaptureSource("camera");
+        captureSourceRef.current = "camera";
         setRole("sender");
         setRoomId(code);
         setIsRestoredSession(false);
@@ -279,32 +386,37 @@ export default function BeamSuitePage() {
 
         P2PPersistence.saveSession("beam", {
           roomId: code,
-          metadata: { role: "sender", quality },
+          metadata: { role: "sender", quality: activeQuality, captureSource: "camera" },
         });
         P2PPersistence.syncUrl({ room: code, role: "sender" });
 
         await clientRef.current.joinRoom(code);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        setErrorMessage(`Camera access denied or unavailable: ${msg}. Please allow camera permissions.`);
+        setErrorMessage(`Camera access denied or unavailable: ${msg}. Please allow camera permissions or try Screen Share.`);
       } finally {
         setIsStartingMedia(false);
       }
     }
   };
 
-  const handleStartScreenShareSender = async (targetRoom?: string) => {
+  const handleStartScreenShareSender = async (targetRoom?: string, overrideQuality?: StreamQuality) => {
     setErrorMessage("");
     setIsStartingMedia(true);
 
-    const code = (targetRoom || roomId || joinInput.trim() || generateRandomCode()).toUpperCase().trim();
+    const activeQuality = overrideQuality || qualityRef.current;
+    const code = P2PPersistence.normalizeRoomCode(
+      targetRoom || roomId || joinInput.trim() || generateRandomCode()
+    );
 
     if (clientRef.current) {
       clientRef.current.role = "sender";
+      roleRef.current = "sender";
       try {
-        const stream = await clientRef.current.startScreenShare();
+        const stream = await clientRef.current.startScreenShare(activeQuality);
         setLocalStream(stream);
         setCaptureSource("screen");
+        captureSourceRef.current = "screen";
         setRole("sender");
         setRoomId(code);
         setIsRestoredSession(false);
@@ -312,7 +424,7 @@ export default function BeamSuitePage() {
 
         P2PPersistence.saveSession("beam", {
           roomId: code,
-          metadata: { role: "sender", quality, captureSource: "screen" },
+          metadata: { role: "sender", quality: activeQuality, captureSource: "screen" },
         });
         P2PPersistence.syncUrl({ room: code, role: "sender" });
 
@@ -428,7 +540,9 @@ export default function BeamSuitePage() {
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-white space-y-3 p-6 text-center">
             <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
             <div className="text-sm font-semibold text-slate-200">
-              Decoding live video stream...
+              {remoteStream && remoteStream.getTracks().length > 0
+                ? "Decoding live video stream..."
+                : "Connected to sender — waiting for video feed..."}
             </div>
           </div>
         )}
@@ -466,9 +580,22 @@ export default function BeamSuitePage() {
         peerName={role === "receiver" ? (status === "streaming" ? "Camera Live" : "Waiting for Phone") : (isOnAir ? "OBS Live" : "Ready to Stream")}
         peerDetails={role === "receiver" ? "OBS Receiver" : "Camera Sender"}
         isRestoredSession={isRestoredSession}
+        diagnostics={clientRef.current?.getDiagnostics()}
         onNewRoom={role === "receiver" ? handleCreateReceiverRoom : () => handleStartSender()}
         onLeaveRoom={handleDisconnect}
-        onReconnect={() => roomId && clientRef.current?.joinRoom(roomId)}
+        onJoinRoom={(id) => {
+          if (roleRef.current === "sender") {
+            void handleStartSender(id);
+          } else {
+            void handleJoinRoomAsReceiver(id);
+          }
+        }}
+        onReconnect={() => {
+          if (roomId) {
+            setErrorMessage("");
+            void clientRef.current?.joinRoom(roomId);
+          }
+        }}
         shareUrl={
           typeof window !== "undefined" && roomId
             ? `${window.location.origin}/beam?view=${roomId}`
@@ -492,17 +619,27 @@ export default function BeamSuitePage() {
             <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
               <span className="text-base">🔄</span>
               <span>
-                <strong>Session restored after reload</strong> for Room <strong>{roomId}</strong>. Click to start your camera stream.
+                <strong>Session restored after reload</strong> for Room <strong>{roomId}</strong>. Choose Camera or Screen Share to resume streaming.
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => handleStartSender(roomId)}
-              disabled={isStartingMedia}
-              className="py-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              {isStartingMedia ? "Starting Camera..." : "▶ Resume Camera Now"}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleStartSender(roomId)}
+                disabled={isStartingMedia}
+                className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                {isStartingMedia ? "Starting..." : "▶ Resume Camera"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleStartScreenShareSender(roomId)}
+                disabled={isStartingMedia}
+                className="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-lg text-xs shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                🖥️ Resume Screen
+              </button>
+            </div>
           </div>
         )}
 
@@ -522,7 +659,7 @@ export default function BeamSuitePage() {
 
         {/* Error Notification */}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 flex items-center justify-between text-xs sm:text-sm shadow-xs">
+          <div role="alert" className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 flex items-center justify-between text-xs sm:text-sm shadow-xs">
             <span>{errorMessage}</span>
             <button onClick={() => setErrorMessage("")} className="font-bold ml-3 hover:opacity-80 cursor-pointer">✕</button>
           </div>
@@ -545,16 +682,38 @@ export default function BeamSuitePage() {
                 </div>
 
                 <div className="space-y-2.5 pt-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="beam-quality-select" className="font-medium text-slate-600 dark:text-slate-300">
+                      Target Quality:
+                    </label>
+                    <select
+                      id="beam-quality-select"
+                      value={quality}
+                      onChange={(e) => {
+                        const q = e.target.value as StreamQuality;
+                        setQuality(q);
+                        qualityRef.current = q;
+                      }}
+                      className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200"
+                    >
+                      <option value="1080p60">1080p 60fps</option>
+                      <option value="1080p30">1080p 30fps</option>
+                      <option value="720p60">720p 60fps</option>
+                      <option value="720p30">720p 30fps</option>
+                      <option value="480p">480p Low-Bandwidth</option>
+                    </select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-2">
                     <button
-                      onClick={() => handleStartSender()}
+                      onClick={() => void handleStartSender()}
                       disabled={isStartingMedia}
                       className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px]"
                     >
                       {isStartingMedia ? "Starting..." : "📷 Camera Stream"}
                     </button>
                     <button
-                      onClick={() => handleStartScreenShareSender()}
+                      onClick={() => void handleStartScreenShareSender()}
                       disabled={isStartingMedia}
                       className="py-2.5 px-3 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px]"
                     >
@@ -565,14 +724,20 @@ export default function BeamSuitePage() {
                   <div className="flex items-center gap-2 pt-1">
                     <input
                       type="text"
+                      aria-label="Enter room code as sender"
                       placeholder="Or enter existing Room Code"
                       value={joinInput}
                       onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && joinInput.trim()) {
+                          void handleStartSender(joinInput);
+                        }
+                      }}
                       className="flex-1 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
-                      maxLength={8}
+                      maxLength={12}
                     />
                     <button
-                      onClick={() => handleStartSender(joinInput)}
+                      onClick={() => void handleStartSender(joinInput)}
                       disabled={!joinInput.trim() || isStartingMedia}
                       className="py-2 px-3 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-40 min-h-[38px]"
                     >
@@ -589,18 +754,41 @@ export default function BeamSuitePage() {
                   <div className="space-y-1">
                     <h3 className="font-semibold text-base text-slate-900 dark:text-white">Add Camera into OBS (Receiver)</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Generate a clean OBS Browser Source URL. Scan the displayed QR code with your phone to stream into OBS Studio instantly.
+                      Create an OBS Browser Source room or watch an existing sender room by code.
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="space-y-2.5 pt-2">
                   <button
                     onClick={handleCreateReceiverRoom}
                     className="w-full py-2.5 px-4 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium rounded-lg text-sm shadow-xs transition active:scale-98 cursor-pointer min-h-[44px]"
                   >
                     Create OBS Camera Source
                   </button>
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      aria-label="Enter room code as receiver"
+                      placeholder="Watch Room Code (e.g. ABC-123)"
+                      value={joinInput}
+                      onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && joinInput.trim()) {
+                          void handleJoinRoomAsReceiver(joinInput);
+                        }
+                      }}
+                      className="flex-1 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
+                      maxLength={12}
+                    />
+                    <button
+                      onClick={() => void handleJoinRoomAsReceiver(joinInput)}
+                      disabled={!joinInput.trim()}
+                      className="py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-40 min-h-[38px]"
+                    >
+                      Watch
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

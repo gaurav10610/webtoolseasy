@@ -1,4 +1,5 @@
 import { ConnectionStatus, FileItem, PeerInfo, SignalingMessage, DataChannelMessage } from "./types";
+import { P2PPersistence } from "@/lib/p2p/p2pState";
 
 const CHUNK_SIZE = 64 * 1024; // 64 KB
 const MAX_BUFFERED_AMOUNT = 4 * 1024 * 1024; // 4 MB threshold for backpressure
@@ -59,6 +60,10 @@ export class DropStreamClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private isManualLeave: boolean = false;
   private createdObjectUrls: Set<string> = new Set();
+  private outgoingQueue: FileItem[] = [];
+  private isSendingQueue: boolean = false;
+  private lastError: string = "";
+  private cleanupNetworkListeners?: () => void;
 
   // Receiving state
   private currentIncomingFile: FileItem | null = null;
@@ -77,6 +82,49 @@ export class DropStreamClient {
     if (callbacks) {
       this.callbacks = callbacks;
     }
+    this.attachNetworkListeners();
+  }
+
+  private attachNetworkListeners(): void {
+    if (typeof window === "undefined" || this.cleanupNetworkListeners) return;
+    const onOffline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.lastError = "Network offline — waiting for connectivity to resume.";
+        this.callbacks.onError?.(this.lastError);
+        if (this.status !== "connected") {
+          this.setStatus("reconnecting");
+        }
+      }
+    };
+    const onOnline = () => {
+      if (!this.isManualLeave && this.roomId) {
+        this.reconnectAttempts = 0;
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+          void this.joinRoom(this.roomId, this.peerId || undefined);
+        } else if (this.pc && this.pc.iceConnectionState === "disconnected") {
+          try {
+            this.pc.restartIce();
+          } catch {}
+        }
+      }
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    this.cleanupNetworkListeners = () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }
+
+  public getDiagnostics() {
+    const wsStates = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+    return {
+      peerId: this.peerId || undefined,
+      wsState: this.ws ? wsStates[this.ws.readyState] || "UNKNOWN" : "CLOSED",
+      rtcState: this.pc?.connectionState || "none",
+      iceState: this.pc?.iceConnectionState || "none",
+      lastError: this.lastError || undefined,
+    };
   }
 
   public setCallbacks(callbacks: DropStreamCallbacks): void {
@@ -94,8 +142,14 @@ export class DropStreamClient {
 
   // Connect to Signaling Room
   public async joinRoom(roomId: string, customPeerId?: string): Promise<void> {
-    this.roomId = roomId.toUpperCase().trim();
+    this.roomId = P2PPersistence.normalizeRoomCode(roomId);
+    if (!this.roomId) {
+      this.callbacks.onError?.("Please enter a valid room code.");
+      return;
+    }
     this.isManualLeave = false;
+    this.lastError = "";
+    this.attachNetworkListeners();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -112,25 +166,27 @@ export class DropStreamClient {
       this.ws = null;
     }
 
+    const stablePeerId =
+      customPeerId || this.peerId || P2PPersistence.getOrCreateTabPeerId("drop");
+    this.peerId = stablePeerId;
     this.setStatus("connecting_signaling");
 
     const deviceMetadata = this.getDeviceMetadata();
-    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${this.roomId}${
-      customPeerId ? `?peerId=${encodeURIComponent(customPeerId)}` : ""
-    }`;
+    const wsUrl = `${DEFAULT_SIGNALING_URL}/room/${encodeURIComponent(this.roomId)}?peerId=${encodeURIComponent(stablePeerId)}`;
 
     try {
       this.ws = new WebSocket(wsUrl);
     } catch (err) {
+      this.lastError = `Failed to connect to signaling server: ${err}`;
       this.setStatus("error");
-      this.callbacks.onError?.(`Failed to connect to signaling server: ${err}`);
+      this.callbacks.onError?.(this.lastError);
       this.scheduleReconnect();
       return;
     }
 
     this.ws.onopen = () => {
       this.reconnectAttempts = 0;
-      // Send initial metadata
+      this.lastError = "";
       this.sendSignaling({
         type: "join",
         metadata: deviceMetadata as unknown as Record<string, unknown>,
@@ -149,8 +205,10 @@ export class DropStreamClient {
 
     this.ws.onerror = () => {
       if (!this.isManualLeave) {
-        this.setStatus("error");
-        this.callbacks.onError?.("Signaling connection error.");
+        this.lastError = "Signaling connection interrupted — attempting reconnect.";
+        if (!(this.dc && this.dc.readyState === "open")) {
+          this.setStatus("reconnecting");
+        }
       }
     };
 
@@ -171,12 +229,22 @@ export class DropStreamClient {
 
   private scheduleReconnect(): void {
     if (this.isManualLeave || !this.roomId) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.lastError = "Network is offline — reconnection will resume automatically once online.";
+      this.callbacks.onError?.(this.lastError);
+      if (!(this.dc && this.dc.readyState === "open")) {
+        this.setStatus("reconnecting");
+      }
+      return;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     if (this.reconnectAttempts >= 8) {
       console.warn("[DropStream] Max reconnect attempts reached.");
+      this.lastError = "Could not reach signaling server after multiple attempts. Click Reconnect to retry.";
+      this.callbacks.onError?.(this.lastError);
       this.setStatus("error");
       return;
     }
@@ -185,7 +253,7 @@ export class DropStreamClient {
     this.reconnectTimer = setTimeout(() => {
       if (!this.isManualLeave && this.roomId) {
         console.log(`[DropStream] Reconnecting to room ${this.roomId} (attempt ${this.reconnectAttempts})...`);
-        this.joinRoom(this.roomId, this.peerId || undefined);
+        void this.joinRoom(this.roomId, this.peerId || undefined);
       }
     }, delay);
   }
@@ -215,30 +283,42 @@ export class DropStreamClient {
   private async handleSignalingMessage(msg: SignalingMessage): Promise<void> {
     switch (msg.type) {
       case "welcome":
-        this.peerId = msg.peerId || "";
-        this.setStatus("in_room");
+        this.peerId = msg.peerId || this.peerId;
+        if (!(this.dc && this.dc.readyState === "open")) {
+          this.setStatus("in_room");
+        }
         this.callbacks.onRoomJoined?.(this.roomId, this.peerId);
 
         // If another peer is already in this room, initiate connection as caller
         if (msg.peers && msg.peers.length > 0) {
           const peer = msg.peers[0];
+          const alreadyConnectedSamePeer =
+            this.remotePeer?.peerId === peer.peerId &&
+            this.dc &&
+            this.dc.readyState === "open";
           this.remotePeer = {
             peerId: peer.peerId,
             ...(peer.metadata || {}),
           };
           this.callbacks.onPeerConnected?.(this.remotePeer);
-          await this.initiatePeerConnection(peer.peerId, true);
+          if (!alreadyConnectedSamePeer) {
+            await this.initiatePeerConnection(peer.peerId, true);
+          }
         }
         break;
 
       case "peer_joined":
         if (msg.peerId && msg.peerId !== this.peerId) {
+          // If replacing a stale peer connection without a prior peer_left, clean it up cleanly
+          if (this.remotePeer && this.remotePeer.peerId !== msg.peerId) {
+            this.markActiveTransfersInterrupted("Previous peer session ended.");
+            this.cleanupPeerConnection();
+          }
           this.remotePeer = {
             peerId: msg.peerId,
             ...(msg.metadata || {}),
           };
           this.callbacks.onPeerConnected?.(this.remotePeer);
-          // Wait for incoming offer or negotiate
         }
         break;
 
@@ -254,6 +334,7 @@ export class DropStreamClient {
 
       case "peer_left":
         if (this.remotePeer && msg.peerId === this.remotePeer.peerId) {
+          this.markActiveTransfersInterrupted("Peer left the room.");
           this.callbacks.onPeerDisconnected?.(msg.peerId);
           this.remotePeer = null;
           this.cleanupPeerConnection();
@@ -269,10 +350,34 @@ export class DropStreamClient {
     }
   }
 
+  private markActiveTransfersInterrupted(reason: string): void {
+    let changed = false;
+    for (const item of this.files.values()) {
+      if (item.status === "transferring" || item.status === "pending") {
+        item.status = "error";
+        item.error = reason;
+        item.speedBytesPerSec = 0;
+        item.etaSeconds = 0;
+        changed = true;
+      }
+    }
+    this.outgoingQueue = [];
+    if (this.currentIncomingFile) {
+      void this.abortIncomingOpfsWriter();
+      this.currentIncomingFile = null;
+      this.incomingChunks = [];
+      changed = true;
+    }
+    if (changed) {
+      this.notifyQueueUpdate();
+    }
+  }
+
   // Setup RTCPeerConnection
   private async initiatePeerConnection(targetPeerId: string, isInitiator: boolean): Promise<void> {
     this.setStatus("connecting_peer");
     this.cleanupPeerConnection();
+    this.isSettingRemoteDescription = false;
 
     this.pc = new RTCPeerConnection(RTC_CONFIG);
 
@@ -288,7 +393,11 @@ export class DropStreamClient {
 
     this.pc.oniceconnectionstatechange = () => {
       if (!this.pc) return;
-      if (this.pc.iceConnectionState === "failed") {
+      if (this.pc.iceConnectionState === "disconnected") {
+        if (this.status === "connected") {
+          this.setStatus("reconnecting");
+        }
+      } else if (this.pc.iceConnectionState === "failed") {
         console.warn("[DropStream WebRTC] ICE connection failed, attempting ICE restart...");
         try {
           this.pc.restartIce();
@@ -298,14 +407,21 @@ export class DropStreamClient {
 
     this.pc.onconnectionstatechange = () => {
       if (!this.pc) return;
-      if (this.pc.connectionState === "connected") {
-        this.setStatus("connected");
-      } else if (
-        this.pc.connectionState === "disconnected" ||
-        this.pc.connectionState === "failed" ||
-        this.pc.connectionState === "closed"
-      ) {
-        if (this.status === "connected") {
+      const state = this.pc.connectionState;
+      if (state === "connected") {
+        if (this.dc?.readyState === "open") {
+          this.setStatus("connected");
+        }
+      } else if (state === "disconnected") {
+        if (this.status === "connected" || this.status === "connecting_peer") {
+          this.setStatus("reconnecting");
+          try {
+            this.pc.restartIce();
+          } catch {}
+        }
+      } else if (state === "failed" || state === "closed") {
+        this.markActiveTransfersInterrupted("Direct peer connection dropped.");
+        if (!this.isManualLeave) {
           this.setStatus("in_room");
         }
       }
@@ -339,8 +455,11 @@ export class DropStreamClient {
         await this.initiatePeerConnection(fromPeerId, false);
         if (!this.pc) return;
         this.isSettingRemoteDescription = true;
-        await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
-        this.isSettingRemoteDescription = false;
+        try {
+          await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+        } finally {
+          this.isSettingRemoteDescription = false;
+        }
         await this.drainCandidateQueue();
 
         const answer = await this.pc.createAnswer();
@@ -353,8 +472,11 @@ export class DropStreamClient {
       } else if (signalData.sdp.type === "answer") {
         if (this.pc) {
           this.isSettingRemoteDescription = true;
-          await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
-          this.isSettingRemoteDescription = false;
+          try {
+            await this.pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
+          } finally {
+            this.isSettingRemoteDescription = false;
+          }
           await this.drainCandidateQueue();
         }
       }
@@ -395,14 +517,15 @@ export class DropStreamClient {
 
     channel.onclose = () => {
       console.log("[DropStream DataChannel] Channel closed.");
-      if (this.status === "connected") {
-        this.setStatus("in_room");
-      }
+      this.markActiveTransfersInterrupted("Transfer channel closed before finishing.");
       if (this.remotePeer) {
         this.callbacks.onPeerDisconnected?.(this.remotePeer.peerId);
         this.remotePeer = null;
       }
       this.cleanupPeerConnection();
+      if (!this.isManualLeave && this.roomId) {
+        this.setStatus(this.ws?.readyState === WebSocket.OPEN ? "in_room" : "reconnecting");
+      }
     };
 
     channel.onerror = (event: Event) => {
@@ -612,10 +735,13 @@ export class DropStreamClient {
     this.currentIncomingFile.bytesTransferred += chunk.byteLength;
     this.bytesTransferredSinceLastCheck += chunk.byteLength;
 
-    const progress = Math.min(
-      100,
-      Math.round((this.currentIncomingFile.bytesTransferred / this.currentIncomingFile.size) * 100)
-    );
+    const progress =
+      this.currentIncomingFile.size === 0
+        ? 100
+        : Math.min(
+            100,
+            Math.round((this.currentIncomingFile.bytesTransferred / this.currentIncomingFile.size) * 100)
+          );
     this.currentIncomingFile.progress = progress;
 
     // Calculate speed and ETA every 500ms
@@ -646,7 +772,7 @@ export class DropStreamClient {
     }
   }
 
-  // Send a File over WebRTC DataChannel with Adaptive Backpressure
+  // Enqueue a File for sequential DataChannel streaming (prevents overlapping chunk corruption)
   public async sendFile(file: File): Promise<void> {
     if (!this.dc || this.dc.readyState !== "open") {
       this.callbacks.onError?.("No active peer connection to send file.");
@@ -654,8 +780,6 @@ export class DropStreamClient {
     }
 
     const fileId = crypto.randomUUID();
-    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
-
     const item: FileItem = {
       id: fileId,
       name: file.name,
@@ -663,7 +787,7 @@ export class DropStreamClient {
       type: file.type || "application/octet-stream",
       lastModified: file.lastModified,
       file,
-      status: "transferring",
+      status: "pending",
       direction: "outgoing",
       bytesTransferred: 0,
       progress: 0,
@@ -672,42 +796,155 @@ export class DropStreamClient {
     };
 
     this.files.set(fileId, item);
+    this.outgoingQueue.push(item);
     this.notifyQueueUpdate();
 
-    // 1. Send file metadata
-    this.dc.send(
-      JSON.stringify({
-        type: "file_meta",
-        fileId,
-        name: file.name,
-        size: file.size,
-        mimeType: item.type,
-        totalChunks,
-      })
-    );
+    await this.processOutgoingQueue();
+  }
 
-    // 2. Stream chunks with backpressure
+  public cancelTransfer(fileId: string): void {
+    const item = this.files.get(fileId);
+    if (!item) return;
+    if (item.status === "completed" || item.status === "cancelled" || item.status === "error") {
+      return;
+    }
+
+    item.status = "cancelled";
+    item.speedBytesPerSec = 0;
+    item.etaSeconds = 0;
+    this.outgoingQueue = this.outgoingQueue.filter((q) => q.id !== fileId);
+
+    if (this.currentIncomingFile?.id === fileId) {
+      void this.abortIncomingOpfsWriter();
+      this.currentIncomingFile = null;
+      this.incomingChunks = [];
+    }
+
+    if (this.dc?.readyState === "open") {
+      try {
+        this.dc.send(JSON.stringify({ type: "file_cancel", fileId }));
+      } catch {}
+    }
+
+    this.notifyQueueUpdate();
+  }
+
+  private waitForBufferDrainOrAbort(item: FileItem): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const dc = this.dc;
+      if (!dc || dc.readyState !== "open" || dc.bufferedAmount <= MAX_BUFFERED_AMOUNT) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearInterval(pollTimer);
+        dc.removeEventListener("bufferedamountlow", done);
+        dc.removeEventListener("close", done);
+        dc.removeEventListener("error", done);
+        resolve();
+      };
+      dc.addEventListener("bufferedamountlow", done);
+      dc.addEventListener("close", done);
+      dc.addEventListener("error", done);
+      // Poll briefly to catch cancellation or dead channels immediately
+      const pollTimer = setInterval(() => {
+        if (
+          item.status === "cancelled" ||
+          item.status === "error" ||
+          !this.dc ||
+          this.dc.readyState !== "open" ||
+          this.dc.bufferedAmount <= MAX_BUFFERED_AMOUNT
+        ) {
+          done();
+        }
+      }, 150);
+    });
+  }
+
+  private async processOutgoingQueue(): Promise<void> {
+    if (this.isSendingQueue) return;
+    this.isSendingQueue = true;
+
+    try {
+      while (this.outgoingQueue.length > 0) {
+        const item = this.outgoingQueue.shift()!;
+        if (item.status === "cancelled" || !item.file) continue;
+        if (!this.dc || this.dc.readyState !== "open") {
+          item.status = "error";
+          item.error = "Peer connection closed before transfer could start.";
+          this.notifyQueueUpdate();
+          continue;
+        }
+        await this.transmitSingleFile(item, item.file);
+      }
+    } finally {
+      this.isSendingQueue = false;
+    }
+  }
+
+  private isTransferStopped(item: FileItem): boolean {
+    return item.status === "cancelled" || item.status === "error";
+  }
+
+  private async transmitSingleFile(item: FileItem, file: File): Promise<void> {
+    if (!this.dc || this.dc.readyState !== "open") return;
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+    item.status = "transferring";
+    this.notifyQueueUpdate();
+
+    try {
+      this.dc.send(
+        JSON.stringify({
+          type: "file_meta",
+          fileId: item.id,
+          name: file.name,
+          size: file.size,
+          mimeType: item.type,
+          totalChunks,
+        })
+      );
+    } catch (err) {
+      item.status = "error";
+      item.error = `Send failed: ${err}`;
+      this.notifyQueueUpdate();
+      return;
+    }
+
     let offset = 0;
     let lastTime = Date.now();
     let bytesSinceLast = 0;
 
     while (offset < file.size) {
-      // Check cancellation
-      if (item.status === "cancelled") {
-        this.dc.send(JSON.stringify({ type: "file_cancel", fileId }));
+      if (this.isTransferStopped(item)) {
+        if (this.dc?.readyState === "open") {
+          try {
+            this.dc.send(JSON.stringify({ type: "file_cancel", fileId: item.id }));
+          } catch {}
+        }
         return;
       }
 
-      // Backpressure: If buffer is full, wait for bufferedamountlow event
+      if (!this.dc || this.dc.readyState !== "open") {
+        item.status = "error";
+        item.error = "Peer disconnected mid-transfer.";
+        item.speedBytesPerSec = 0;
+        item.etaSeconds = 0;
+        this.notifyQueueUpdate();
+        return;
+      }
+
       if (this.dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
-        await new Promise<void>((resolve) => {
-          if (!this.dc) return resolve();
-          const handler = () => {
-            this.dc?.removeEventListener("bufferedamountlow", handler);
-            resolve();
-          };
-          this.dc.addEventListener("bufferedamountlow", handler);
-        });
+        await this.waitForBufferDrainOrAbort(item);
+        if (this.isTransferStopped(item)) return;
+        if (!this.dc || this.dc.readyState !== "open") {
+          item.status = "error";
+          item.error = "Peer disconnected mid-transfer.";
+          this.notifyQueueUpdate();
+          return;
+        }
       }
 
       const slice = file.slice(offset, offset + CHUNK_SIZE);
@@ -724,7 +961,8 @@ export class DropStreamClient {
 
       offset += buffer.byteLength;
       item.bytesTransferred = offset;
-      item.progress = Math.min(100, Math.round((offset / file.size) * 100));
+      item.progress =
+        file.size === 0 ? 100 : Math.min(100, Math.round((offset / file.size) * 100));
       bytesSinceLast += buffer.byteLength;
 
       const now = Date.now();
@@ -740,13 +978,23 @@ export class DropStreamClient {
       }
     }
 
-    // 3. Send file completion
-    this.dc.send(
-      JSON.stringify({
-        type: "file_complete",
-        fileId,
-      })
-    );
+    if (this.isTransferStopped(item) || !this.dc || this.dc.readyState !== "open") {
+      return;
+    }
+
+    try {
+      this.dc.send(
+        JSON.stringify({
+          type: "file_complete",
+          fileId: item.id,
+        })
+      );
+    } catch {
+      item.status = "error";
+      item.error = "Failed to confirm file completion with peer.";
+      this.notifyQueueUpdate();
+      return;
+    }
 
     item.status = "completed";
     item.progress = 100;
@@ -792,7 +1040,7 @@ export class DropStreamClient {
   public clearCompletedFiles(): void {
     const remaining = new Map<string, FileItem>();
     for (const [id, item] of this.files.entries()) {
-      if (item.status === "completed" || item.status === "cancelled") {
+      if (item.status === "completed" || item.status === "cancelled" || item.status === "error") {
         if (item.downloadUrl && this.createdObjectUrls.has(item.downloadUrl)) {
           try {
             URL.revokeObjectURL(item.downloadUrl);
@@ -810,12 +1058,16 @@ export class DropStreamClient {
 
   public leaveRoom(): void {
     this.isManualLeave = true;
+    this.cleanupNetworkListeners?.();
+    this.cleanupNetworkListeners = undefined;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     this.stopHeartbeat();
     this.sendSignaling({ type: "leave" });
+    this.outgoingQueue = [];
+    void this.abortIncomingOpfsWriter();
     this.cleanupPeerConnection();
     if (this.ws) {
       this.ws.onopen = null;
