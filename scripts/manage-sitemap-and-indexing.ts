@@ -1,6 +1,10 @@
 import { google } from "googleapis";
-import fs from "fs";
-import path from "path";
+import {
+  loadGoogleServiceAccountFromEnv,
+  loadLocalEnvFiles,
+} from "./indexing-utils";
+
+loadLocalEnvFiles();
 
 const FLAGSHIP_URLS = [
   "https://webtoolseasy.com/",
@@ -20,8 +24,9 @@ async function submitToIndexNow() {
   console.log("  1. SUBMITTING FLAGSHIP URLS TO INDEXNOW API               ");
   console.log("============================================================");
 
-  const indexNowApiKey = "baec1387a4304900bdcac22c4ce740ba";
-  const host = "webtoolseasy.com";
+  const indexNowApiKey =
+    process.env.INDEXNOW_API_KEY || "baec1387a4304900bdcac22c4ce740ba";
+  const host = process.env.INDEXNOW_HOST || "webtoolseasy.com";
   const keyLocation = `https://${host}/${indexNowApiKey}.txt`;
 
   const payload = {
@@ -54,13 +59,13 @@ async function submitToGoogleIndexingApi() {
   console.log("  2. SUBMITTING FLAGSHIP URLS TO GOOGLE INDEXING API        ");
   console.log("============================================================");
 
-  const keyPath = path.resolve(process.cwd(), "indexing-api-project-486117-caa3059e6480.json");
-  if (!fs.existsSync(keyPath)) {
-    console.error("Service account JSON file not found at:", keyPath);
+  const key = loadGoogleServiceAccountFromEnv();
+  if (!key) {
+    console.error(
+      "Google service account missing. Set GOOGLE_SERVICE_ACCOUNT_PATH or GOOGLE_SERVICE_ACCOUNT_JSON in .env.local.",
+    );
     return;
   }
-
-  const key = JSON.parse(fs.readFileSync(keyPath, "utf8"));
   console.log(`Using Service Account: ${key.client_email}`);
 
   const jwtClient = new google.auth.JWT({
@@ -108,10 +113,8 @@ async function manageGoogleSearchConsoleSitemaps() {
   console.log("  3. MANAGING SITEMAPS IN GOOGLE SEARCH CONSOLE             ");
   console.log("============================================================");
 
-  const keyPath = path.resolve(process.cwd(), "indexing-api-project-486117-caa3059e6480.json");
-  if (!fs.existsSync(keyPath)) return;
-
-  const key = JSON.parse(fs.readFileSync(keyPath, "utf8"));
+  const key = loadGoogleServiceAccountFromEnv();
+  if (!key) return;
   const jwtClient = new google.auth.JWT({
     email: key.client_email,
     key: key.private_key,

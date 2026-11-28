@@ -1,52 +1,19 @@
 import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
-import { getAllUrlsFromSitemap } from "./indexing-utils";
+import {
+  getAllUrlsFromSitemap,
+  loadGoogleServiceAccountFromEnv,
+  loadLocalEnvFiles,
+} from "./indexing-utils";
 import { newToolsUrls } from "./new-tools-urls";
 
-// Load Google service account credentials from environment
-// Prefer setting GOOGLE_SERVICE_ACCOUNT_PATH to a local file path (gitignored)
-// or GOOGLE_SERVICE_ACCOUNT_JSON to a JSON string (base64 encoded if you prefer).
-interface GoogleServiceAccount {
-  client_email: string;
-  private_key: string;
-  [k: string]: unknown;
-}
+loadLocalEnvFiles();
 
-let key: GoogleServiceAccount | undefined = undefined;
-if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-  try {
-    key = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
-  } catch (e) {
-    console.error("Failed to parse GOOGLE_SERVICE_ACCOUNT_JSON:", e);
-  }
-} else if (process.env.GOOGLE_SERVICE_ACCOUNT_PATH) {
-  try {
-    const p = path.resolve(process.env.GOOGLE_SERVICE_ACCOUNT_PATH);
-    const raw = fs.readFileSync(p, "utf8");
-    key = JSON.parse(raw);
-  } catch (e) {
-    console.error("Failed to read GOOGLE_SERVICE_ACCOUNT_PATH:", e);
-  }
-} else if (
-  fs.existsSync(
-    path.resolve(process.cwd(), "indexing-api-project-486117-caa3059e6480.json"),
-  )
-) {
-  try {
-    const p = path.resolve(
-      process.cwd(),
-      "indexing-api-project-486117-caa3059e6480.json",
-    );
-    const raw = fs.readFileSync(p, "utf8");
-    key = JSON.parse(raw);
-    console.log("Loaded local Google Service Account credentials:", key.client_email);
-  } catch (e) {
-    console.error("Failed to read local service account file:", e);
-  }
-} else {
+const key = loadGoogleServiceAccountFromEnv();
+if (!key) {
   console.warn(
-    "No Google service account provided. Set GOOGLE_SERVICE_ACCOUNT_PATH or GOOGLE_SERVICE_ACCOUNT_JSON to enable Google Indexing API.",
+    "No Google service account provided. Set GOOGLE_SERVICE_ACCOUNT_PATH or GOOGLE_SERVICE_ACCOUNT_JSON in .env.local to enable Google Indexing API.",
   );
 }
 
@@ -158,8 +125,9 @@ const indexUrlsInIndexNow = async () => {
     urlsToIndex = updatedUrls;
   }
 
-  const indexNowApiKey = "baec1387a4304900bdcac22c4ce740ba";
-  const host = "webtoolseasy.com";
+  const indexNowApiKey =
+    process.env.INDEXNOW_API_KEY || "baec1387a4304900bdcac22c4ce740ba";
+  const host = process.env.INDEXNOW_HOST || "webtoolseasy.com";
 
   const keyLocation = `https://${host}/${indexNowApiKey}.txt`;
 

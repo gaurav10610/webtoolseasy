@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_HOST,
-  DEFAULT_ZONE_ID,
   expandMediaUrls,
   expandToolUrls,
   normalizeUrl,
@@ -10,7 +9,6 @@ import {
 
 describe("Cloudflare Cache Purge CLI helpers", () => {
   it("normalizes relative paths and full URLs onto canonical host", () => {
-    expect(DEFAULT_ZONE_ID).toBe("6f436a993dd8b3ebdbd932a53a841b1f");
     expect(normalizeUrl("/")).toBe(`${DEFAULT_HOST}/`);
     expect(normalizeUrl("media/compress-video-for-github")).toBe(
       `${DEFAULT_HOST}/media/compress-video-for-github`,
@@ -35,6 +33,7 @@ describe("Cloudflare Cache Purge CLI helpers", () => {
 
   it("supports dry-run deduplication without requiring live API tokens", async () => {
     const res = await purgeCloudflareCache({
+      zoneId: "test-zone-id",
       includeCore: true,
       mediaSlugs: ["compress-video-for-github"],
       urls: ["/media", "/media/compress-video-for-github"],
@@ -49,9 +48,29 @@ describe("Cloudflare Cache Purge CLI helpers", () => {
     );
   });
 
+  it("blocks live purge calls when CLOUDFLARE_ZONE_ID or token is omitted", async () => {
+    const origZone = process.env.CLOUDFLARE_ZONE_ID;
+    const origToken = process.env.CLOUDFLARE_API_TOKEN;
+    delete process.env.CLOUDFLARE_ZONE_ID;
+    delete process.env.CLOUDFLARE_API_TOKEN;
+
+    try {
+      await expect(
+        purgeCloudflareCache({
+          urls: ["/"],
+          dryRun: false,
+        }),
+      ).rejects.toThrow(/Zone ID missing|credentials missing/i);
+    } finally {
+      if (origZone) process.env.CLOUDFLARE_ZONE_ID = origZone;
+      if (origToken) process.env.CLOUDFLARE_API_TOKEN = origToken;
+    }
+  });
+
   it("blocks zone-wide purge without --force even when a token is provided", async () => {
     await expect(
       purgeCloudflareCache({
+        zoneId: "test-zone-id",
         purgeAll: true,
         force: false,
         dryRun: true,

@@ -7,8 +7,9 @@ node_modules/
 .yarn/install-state.gz
 .wrangler/
 
-webtoolseasy-452118-670a03d83db4.json
-indexing-api-project-*.json
+*service-account*.json
+*indexing-api*.json
+*credentials*.json
 *-*.json
 !package.json
 !tsconfig.json
