@@ -1,8 +1,7 @@
 import fs from "fs";
 import path from "path";
+import { loadLocalEnvFiles } from "./indexing-utils";
 
-// Default Zone ID for webtoolseasy.com (verified via Cloudflare API)
-export const DEFAULT_ZONE_ID = "6f436a993dd8b3ebdbd932a53a841b1f";
 export const DEFAULT_HOST = "https://webtoolseasy.com";
 export const CF_MAX_PURGE_CHUNK = 30; // Cloudflare API limit: max 30 URLs per purge call
 
@@ -21,39 +20,6 @@ export const CORE_SITE_PATHS = [
   "/llms.txt",
   "/manifest.webmanifest",
 ];
-
-/**
- * Loads environment variables from local .env files if not already set in process.env.
- */
-function loadLocalEnvFiles(): void {
-  const envFiles = [".env.local", ".env.production", ".env"];
-  for (const file of envFiles) {
-    const fullPath = path.join(process.cwd(), file);
-    if (!fs.existsSync(fullPath)) continue;
-    try {
-      const content = fs.readFileSync(fullPath, "utf8");
-      for (const line of content.split("\n")) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith("#")) continue;
-        const eqIdx = trimmed.indexOf("=");
-        if (eqIdx === -1) continue;
-        const key = trimmed.slice(0, eqIdx).trim();
-        let val = trimmed.slice(eqIdx + 1).trim();
-        if (
-          (val.startsWith('"') && val.endsWith('"')) ||
-          (val.startsWith("'") && val.endsWith("'"))
-        ) {
-          val = val.slice(1, -1);
-        }
-        if (!process.env[key]) {
-          process.env[key] = val;
-        }
-      }
-    } catch {
-      // Ignore unreadable env files
-    }
-  }
-}
 
 loadLocalEnvFiles();
 
@@ -144,10 +110,18 @@ export async function purgeCloudflareCache(
   options: CloudflarePurgeOptions,
 ): Promise<PurgeResult> {
   const zoneId =
-    options.zoneId || process.env.CLOUDFLARE_ZONE_ID || DEFAULT_ZONE_ID;
+    options.zoneId ||
+    process.env.CLOUDFLARE_ZONE_ID ||
+    (options.dryRun ? "dry-run-zone" : "");
   const apiToken = options.apiToken || process.env.CLOUDFLARE_API_TOKEN;
   const apiKey = options.apiKey || process.env.CLOUDFLARE_API_KEY;
   const email = options.email || process.env.CLOUDFLARE_EMAIL;
+
+  if (!options.dryRun && !zoneId) {
+    throw new Error(
+      "Cloudflare Zone ID missing. Set CLOUDFLARE_ZONE_ID in .env.local (gitignored) or pass --zone <zone_id>.",
+    );
+  }
 
   if (!options.dryRun && !apiToken && (!apiKey || !email)) {
     throw new Error(
@@ -365,7 +339,7 @@ Options:
   --all, --everything         Purge the entire Cloudflare zone cache (requires --force)
   --force                     Confirm destructive zone-wide purge
   --dry-run                   Preview resolved URLs without calling Cloudflare API
-  --zone <zone_id>            Override Cloudflare Zone ID (default: ${DEFAULT_ZONE_ID})
+  --zone <zone_id>            Cloudflare Zone ID (or set CLOUDFLARE_ZONE_ID in .env.local)
   --token <api_token>         Override Cloudflare API Token
   --help, -h                  Show this help screen
 
@@ -377,6 +351,7 @@ Examples:
   npm run cf:purge -- --all --force
 
 Authentication (.env.local):
+  CLOUDFLARE_ZONE_ID=your_zone_id_here
   CLOUDFLARE_API_TOKEN=your_token_here   # Scope: Zone -> Cache Purge -> Purge (webtoolseasy.com)
 `);
     return;
