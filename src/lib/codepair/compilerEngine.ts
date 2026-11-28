@@ -159,47 +159,47 @@ export const LANGUAGE_REGISTRY: LanguageInfo[] = [
   },
   {
     id: "rust",
-    name: "Rust",
+    name: "Rust (Demo Preview)",
     category: "Systems & Backend",
     icon: "🦀",
     canExecute: true,
-    engineName: "Rust In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".rs",
   },
   {
     id: "go",
-    name: "Go",
+    name: "Go (Demo Preview)",
     category: "Systems & Backend",
     icon: "🐹",
     canExecute: true,
-    engineName: "Go In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".go",
   },
   {
     id: "cpp",
-    name: "C / C++",
+    name: "C / C++ (Demo Preview)",
     category: "Systems & Backend",
     icon: "⚡",
     canExecute: true,
-    engineName: "C++ In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".cpp",
   },
   {
     id: "csharp",
-    name: "C#",
+    name: "C# (Demo Preview)",
     category: "Systems & Backend",
     icon: "🟣",
     canExecute: true,
-    engineName: "C# .NET In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".cs",
   },
   {
     id: "java",
-    name: "Java",
+    name: "Java (Demo Preview)",
     category: "Systems & Backend",
     icon: "☕",
     canExecute: true,
-    engineName: "Java 21 In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".java",
   },
   {
@@ -222,29 +222,29 @@ export const LANGUAGE_REGISTRY: LanguageInfo[] = [
   },
   {
     id: "shell",
-    name: "Bash / Shell",
+    name: "Bash / Shell (Preview)",
     category: "Web & Scripting",
     icon: "🐚",
     canExecute: true,
-    engineName: "In-Browser POSIX Shell",
+    engineName: "Subset POSIX Preview",
     extension: ".sh",
   },
   {
     id: "kotlin",
-    name: "Kotlin",
+    name: "Kotlin (Demo Preview)",
     category: "Systems & Backend",
     icon: "🎯",
     canExecute: true,
-    engineName: "Kotlin In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".kt",
   },
   {
     id: "swift",
-    name: "Swift",
+    name: "Swift (Demo Preview)",
     category: "Systems & Backend",
     icon: "🕊️",
     canExecute: true,
-    engineName: "Swift In-Browser Engine",
+    engineName: "JS Demo Preview (Pair IDE)",
     extension: ".swift",
   },
 ];
@@ -1974,113 +1974,122 @@ _out
         break;
       }
 
-      // 11. Bash / Shell In-Browser POSIX Runner
+      // 11. Bash / Shell Subset Preview
       case "shell": {
-        onStatusUpdate?.("Running Bash script in POSIX environment...");
+        onStatusUpdate?.("Running Bash subset preview in browser...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Subset shell interpreter for simple echo/variables/loops (no native OS syscall runner).",
+        });
         const shellLogs = executeBashScript(code);
         if (shellLogs.length > 0) {
           shellLogs.forEach((line) => logs.push({ type: "log", text: line }));
-        } else {
-          logs.push({ type: "info", text: "Shell script completed (zero output)." });
         }
         break;
       }
 
-      // 12. C / C++ In-Browser Engine
+      // 12. C / C++ Lightweight JS Demo Preview
       case "cpp": {
-        onStatusUpdate?.("Compiling C / C++ in browser engine...");
+        onStatusUpdate?.("Running C / C++ syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] C/C++ uses lightweight JS syntax preview (full LLVM compiler not bundled; Python/SQLite/Ruby/TS/JS execute via real WASM/JS).",
+        });
         const transpiled = transpileCpp(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "C / C++ program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 13. Go In-Browser Engine
+      // 13. Go Lightweight JS Demo Preview
       case "go": {
-        onStatusUpdate?.("Compiling Go in browser engine...");
+        onStatusUpdate?.("Running Go syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Go uses lightweight JS syntax preview for simple snippets (no full Go WASM compiler).",
+        });
         const transpiled = transpileGo(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "Go program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 14. Rust In-Browser Engine
+      // 14. Rust Lightweight JS Demo Preview
       case "rust": {
-        onStatusUpdate?.("Compiling Rust in browser engine...");
+        onStatusUpdate?.("Running Rust syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Rust uses lightweight JS syntax preview for simple snippets (no rustc WASM compiler).",
+        });
         const transpiled = transpileRust(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "Rust program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 15. C# .NET In-Browser Engine
+      // 15. C# Lightweight JS Demo Preview
       case "csharp": {
-        onStatusUpdate?.("Compiling C# in browser engine...");
+        onStatusUpdate?.("Running C# syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] C# uses lightweight JS syntax preview for simple snippets (no .NET runtime).",
+        });
         const transpiled = transpileCSharp(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "C# program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 16. Java 21 In-Browser Engine
+      // 16. Java Lightweight JS Demo Preview
       case "java": {
-        onStatusUpdate?.("Compiling Java in browser engine...");
+        onStatusUpdate?.("Running Java syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Java uses lightweight JS syntax preview for simple snippets (no JVM).",
+        });
         const transpiled = transpileJava(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "Java program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 17. Kotlin In-Browser Engine
+      // 17. Kotlin Lightweight JS Demo Preview
       case "kotlin": {
-        onStatusUpdate?.("Compiling Kotlin in browser engine...");
+        onStatusUpdate?.("Running Kotlin syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Kotlin uses lightweight JS syntax preview for simple snippets (no kotlinc compiler).",
+        });
         const transpiled = transpileKotlin(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "Kotlin program executed cleanly (zero output)." });
-        }
         break;
       }
 
-      // 18. Swift In-Browser Engine
+      // 18. Swift Lightweight JS Demo Preview
       case "swift": {
-        onStatusUpdate?.("Compiling Swift in browser engine...");
+        onStatusUpdate?.("Running Swift syntax preview...");
+        logs.push({
+          type: "info",
+          text: "[Preview Notice] Swift uses lightweight JS syntax preview for simple snippets (no Swift compiler).",
+        });
         const transpiled = transpileSwift(code);
         const customConsole = createConsoleInterceptor();
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const runner = new AsyncFunction("console", transpiled);
         await runner(customConsole);
-        if (logs.length === 0) {
-          logs.push({ type: "info", text: "Swift program executed cleanly (zero output)." });
-        }
         break;
       }
 

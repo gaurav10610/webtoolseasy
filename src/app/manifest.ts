@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "WebToolsEasy - Free Privacy-First Online Tools",
+    name: "WebToolsEasy — Zero-Upload Browser Media Studio & Utilities",
     short_name: "WebToolsEasy",
     description:
-      "100+ free online developer, PDF, image, text, and financial tools that run 100% in your browser with complete privacy.",
+      "Compress videos for Discord/WhatsApp/Gmail, trim & crop 9:16 Reels, generate private AI Whisper captions, transfer gigabytes P2P, and run 110+ browser tools locally.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#0f6cbd",
+    theme_color: "#2563eb",
     icons: [
       {
         src: "/favicon_48.png",
@@ -27,6 +27,6 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/png",
       },
     ],
-    categories: ["utilities", "productivity", "developer tools"],
+    categories: ["utilities", "multimedia", "productivity", "developer tools"],
   };
 }

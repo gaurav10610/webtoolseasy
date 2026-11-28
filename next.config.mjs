@@ -2,14 +2,57 @@
 const nextConfig = {
   compress: true,
   poweredByHeader: false,
+  serverExternalPackages: ["@huggingface/transformers", "sharp", "onnxruntime-node"],
   async headers() {
     return [
       {
-        source: "/((?!api/|_next/).*)",
+        source:
+          "/:file(favicon.ico|favicon.svg|favicon.png|favicon_48.png|favicon_512.png|llms.txt|robots.txt|sitemap.xml|manifest.webmanifest|sw.js)",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=0, must-revalidate",
+            value:
+              "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store",
+          },
+        ],
+      },
+      {
+        source: "/((?!api/|_next/|s$).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+          {
+            key: "Vary",
+            value:
+              "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept-Encoding",
           },
           {
             key: "X-Content-Type-Options",
@@ -146,6 +189,12 @@ const nextConfig = {
       test: /\.svg$/,
       use: ["@svgr/webpack"],
     });
+
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      sharp$: false,
+      "onnxruntime-node$": false,
+    };
 
     return config;
   },

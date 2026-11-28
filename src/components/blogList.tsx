@@ -1,6 +1,4 @@
 import { BlogNavigationConfig } from "@/types/blog-config";
-import { Typography, Card, CardContent, Chip, Box, Grid } from "@mui/material";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import Link from "next/link";
 import { SocialShareButtons } from "./socialShareButtons";
 import { H1Heading } from "./baseComponents/headings";
@@ -12,158 +10,118 @@ const BlogOverviewListItem = ({
   blogPost: BlogNavigationConfig;
 }>) => {
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        transition: "all 0.3s ease",
-        "&:hover": {
-          transform: "translateY(-4px)",
-          boxShadow: 3,
-        },
-      }}
-    >
-      <CardContent
-        sx={{ flexGrow: 1, display: "flex", flexDirection: "column" }}
+    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-blue-500/60 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+      <Link
+        href={`/blog/${blogPost.slug}`}
+        className="flex flex-1 flex-col no-underline"
       >
-        <Link
-          href={`/blog/${blogPost.slug}`}
-          className="no-underline"
-          style={{ flexGrow: 1, display: "flex", flexDirection: "column" }}
-        >
-          {/* Category and Featured Badge */}
-          <Box sx={{ display: "flex", gap: 1, mb: 2, alignItems: "center" }}>
-            <Chip label={blogPost.category} color="primary" size="small" />
-            {blogPost.isFeatured && (
-              <Chip label="Featured" color="secondary" size="small" />
-            )}
-          </Box>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950/70 dark:text-blue-300">
+            {blogPost.category}
+          </span>
+          {blogPost.isFeatured && (
+            <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-semibold text-purple-800 dark:bg-purple-950/70 dark:text-purple-300">
+              Featured
+            </span>
+          )}
+        </div>
 
-          {/* Title */}
-          <Typography
-            variant="h6"
-            color="primary"
-            gutterBottom
-            sx={{
-              fontWeight: 600,
-              "&:hover": { textDecoration: "underline" },
-            }}
-          >
-            {blogPost.title}
-          </Typography>
+        <h2 className="text-lg font-bold leading-snug text-slate-900 transition-colors hover:text-blue-600 dark:text-white dark:hover:text-blue-400">
+          {blogPost.title}
+        </h2>
 
-          {/* Excerpt */}
-          <Typography
-            variant="body2"
-            color="textSecondary"
-            paragraph
-            sx={{
-              flexGrow: 1,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              display: "-webkit-box",
-              WebkitLineClamp: 3,
-              WebkitBoxOrient: "vertical",
-            }}
-          >
-            {blogPost.excerpt}
-          </Typography>
+        <p className="mt-2 line-clamp-3 flex-1 text-sm text-slate-600 dark:text-slate-300">
+          {blogPost.excerpt}
+        </p>
 
-          {/* Footer: Author, Date, Reading Time */}
-          <Box sx={{ mt: "auto", pt: 2, borderTop: "1px solid #e0e0e0" }}>
-            <PageMetadata
-              updatedBy={blogPost.author}
-              updatedAt={blogPost.updatedAt}
-            />
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 0.5,
-                mt: 1,
-              }}
+        <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <PageMetadata
+            updatedBy={blogPost.author}
+            updatedAt={blogPost.updatedAt}
+          />
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+            <svg
+              className="h-3.5 w-3.5 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              aria-hidden="true"
             >
-              <AccessTimeIcon fontSize="small" color="action" />
-              <Typography variant="caption" color="textSecondary">
-                {blogPost.readingTimeMinutes} min read
-              </Typography>
-            </Box>
-          </Box>
-        </Link>
-      </CardContent>
-    </Card>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{blogPost.readingTimeMinutes} min read</span>
+          </div>
+        </div>
+      </Link>
+    </article>
   );
 };
 
 export default async function BlogList({
   blogPosts,
 }: Readonly<{ blogPosts: BlogNavigationConfig[] }>) {
-  // Separate featured and regular posts
   const featuredPosts = blogPosts.filter((post) => post.isFeatured);
   const regularPosts = blogPosts.filter((post) => !post.isFeatured);
 
   return (
-    <div className="w-full flex flex-col gap-4">
-      {/* Hero Section */}
-      <Box sx={{ textAlign: "center", mb: 4 }}>
+    <div className="flex w-full flex-col gap-8">
+      <div className="mx-auto max-w-3xl space-y-3 text-center">
         <H1Heading heading="WebToolsEasy Blog: Expert Guides for Online Web Tools & Technologies" />
-        <Typography variant="h6" color="textSecondary" paragraph>
-          Master the latest web development tools, security practices, and
-          productivity techniques
-        </Typography>
-        <Typography variant="body1" color="textSecondary" paragraph>
-          Dive into comprehensive tutorials covering JWT authentication, API
-          security, modern frameworks, and powerful online tools that streamline
-          your workflow.
-        </Typography>
-        <SocialShareButtons
-          pageUrl={`${process.env.HOSTNAME}/blog`}
-          heading="WebToolsEasy Blog"
-        />
-      </Box>
+        <p className="text-base font-medium text-slate-700 dark:text-slate-200">
+          Master modern browser media processing, security practices, and developer productivity techniques
+        </p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Dive into practical guides covering client-side cryptography, JWT inspection, offline utilities, and zero-cloud privacy workflows.
+        </p>
+        <div className="pt-1 flex justify-center">
+          <SocialShareButtons
+            pageUrl={`${process.env.HOSTNAME}/blog`}
+            heading="WebToolsEasy Blog"
+          />
+        </div>
+      </div>
 
-      {/* Featured Posts Section */}
       {featuredPosts.length > 0 && (
-        <Box sx={{ mb: 6 }}>
-          <Typography variant="h4" gutterBottom sx={{ mb: 3, fontWeight: 600 }}>
+        <section aria-labelledby="featured-blog-heading" className="space-y-4">
+          <h2
+            id="featured-blog-heading"
+            className="text-2xl font-bold text-slate-900 dark:text-white"
+          >
             Featured Articles
-          </Typography>
-          <Grid container spacing={3}>
+          </h2>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {featuredPosts.map((post) => (
-              <Grid item xs={12} md={6} key={post.slug}>
-                <BlogOverviewListItem blogPost={post} />
-              </Grid>
+              <BlogOverviewListItem key={post.slug} blogPost={post} />
             ))}
-          </Grid>
-        </Box>
+          </div>
+        </section>
       )}
 
-      {/* All Posts Section */}
-      <Box>
-        <Typography variant="h4" gutterBottom sx={{ mb: 3, fontWeight: 600 }}>
+      <section aria-labelledby="all-blog-heading" className="space-y-4">
+        <h2
+          id="all-blog-heading"
+          className="text-2xl font-bold text-slate-900 dark:text-white"
+        >
           {featuredPosts.length > 0 ? "All Articles" : "Latest Articles"}
-        </Typography>
-        <Grid container spacing={3}>
+        </h2>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {(featuredPosts.length > 0 ? regularPosts : blogPosts).map((post) => (
-            <Grid item xs={12} sm={6} md={4} key={post.slug}>
-              <BlogOverviewListItem blogPost={post} />
-            </Grid>
+            <BlogOverviewListItem key={post.slug} blogPost={post} />
           ))}
-        </Grid>
-      </Box>
+        </div>
+      </section>
 
-      {/* Empty State */}
       {blogPosts.length === 0 && (
-        <Box sx={{ textAlign: "center", py: 8 }}>
-          <Typography variant="h5" color="textSecondary" gutterBottom>
-            No blog posts yet
-          </Typography>
-          <Typography variant="body1" color="textSecondary">
-            Check back soon for new content!
-          </Typography>
-        </Box>
+        <div className="py-12 text-center">
+          <p className="text-base font-semibold text-slate-700 dark:text-slate-200">
+            No articles found
+          </p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            Check back soon for new tutorials and technical guides.
+          </p>
+        </div>
       )}
     </div>
   );

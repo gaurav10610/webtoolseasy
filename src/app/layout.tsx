@@ -41,6 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <meta name="color-scheme" content="light dark" />
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <script
@@ -72,7 +73,7 @@ export default function RootLayout({
               </>
             )}
 
-          <div className="min-h-screen">
+          <div className="min-h-screen overflow-x-clip">
             <HeaderAppBar />
 
             <main id="main-content" className="w-full min-h-[calc(100vh-72px)]">

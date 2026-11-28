@@ -1,17 +1,12 @@
-import { Typography } from "@mui/material";
-
 export function H1Heading({
   heading,
 }: Readonly<{
   heading: string;
 }>) {
   return (
-    <Typography
-      variant="h1"
-      className="text-center !text-2xl md:!text-4xl !font-normal"
-    >
+    <h1 className="text-center text-2xl font-bold tracking-tight text-slate-900 md:text-4xl dark:text-white">
       {heading}
-    </Typography>
+    </h1>
   );
 }
 
@@ -21,12 +16,8 @@ export function H2Heading({
   heading: string;
 }>) {
   return (
-    <Typography
-      variant="h2"
-      className="text-center !text-xl md:!text-2xl !font-normal"
-      color="textSecondary"
-    >
+    <h2 className="text-center text-xl font-semibold text-slate-700 md:text-2xl dark:text-slate-200">
       {heading}
-    </Typography>
+    </h2>
   );
 }

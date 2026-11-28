@@ -638,23 +638,24 @@ function CodePairContent() {
         <select
           value={language}
           onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguageId)}
-          className="h-8 px-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1.5 focus:ring-blue-500 cursor-pointer font-medium shadow-2xs transition-colors"
+          aria-label="Select programming language"
+          className="h-8 max-w-[200px] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1.5 focus:ring-blue-500 cursor-pointer font-medium shadow-2xs transition-colors"
         >
-          <optgroup label="Web & Scripting (In-Browser Compilers)">
+          <optgroup label="Web & Scripting (In-Browser Runtimes)">
             {LANGUAGE_REGISTRY.filter((l) => l.category === "Web & Scripting").map((lang) => (
               <option key={lang.id} value={lang.id}>
-                {lang.icon} {lang.name} {lang.canExecute ? "▶" : ""}
+                {lang.icon} {lang.name}
               </option>
             ))}
           </optgroup>
           <optgroup label="Data, Query & Markup">
             {LANGUAGE_REGISTRY.filter((l) => l.category === "Data & Markup").map((lang) => (
               <option key={lang.id} value={lang.id}>
-                {lang.icon} {lang.name} {lang.canExecute ? "⚡" : ""}
+                {lang.icon} {lang.name}
               </option>
             ))}
           </optgroup>
-          <optgroup label="Systems & Backend">
+          <optgroup label="Systems & Backend (JS Demo Preview)">
             {LANGUAGE_REGISTRY.filter((l) => l.category === "Systems & Backend").map((lang) => (
               <option key={lang.id} value={lang.id}>
                 {lang.icon} {lang.name}

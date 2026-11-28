@@ -1,6 +1,5 @@
 import "./blog.css";
-import { Link, Typography, Chip, Box } from "@mui/material";
-import { ButtonWithHandler } from "@/components/lib/buttons";
+import Link from "next/link";
 import fs from "fs";
 import path from "path";
 import { SocialShareButtons } from "@/components/socialShareButtons";
@@ -82,15 +81,18 @@ export default async function BlogPage(
 
   if (!blogConfig) {
     return (
-      <div className="w-full flex flex-col gap-3 items-center">
-        <Typography variant="h4" color="error">
+      <div className="flex w-full flex-col items-center gap-3 py-12 text-center">
+        <h1 className="text-2xl font-bold text-red-600 dark:text-red-400">
           Blog Post Not Found
-        </Typography>
-        <Typography variant="body1">
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           The requested blog post could not be found.
-        </Typography>
-        <Link href="/blog">
-          <ButtonWithHandler buttonText="Back to Blog" size="medium" />
+        </p>
+        <Link
+          href="/blog"
+          className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+        >
+          Back to Blog
         </Link>
       </div>
     );
@@ -140,12 +142,14 @@ export default async function BlogPage(
         <H1Heading heading={blogConfig.title} />
 
         {/* Category and Reading Time */}
-        <Box sx={{ display: "flex", gap: 2, alignItems: "center", mb: 2 }}>
-          <Chip label={blogConfig.category} color="primary" size="small" />
-          <Typography variant="body2" color="textSecondary">
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          <span className="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950/70 dark:text-blue-300">
+            {blogConfig.category}
+          </span>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
             {blogConfig.readingTimeMinutes} min read
-          </Typography>
-        </Box>
+          </span>
+        </div>
 
         {/* Author and Date */}
         <PageMetadata
@@ -160,30 +164,30 @@ export default async function BlogPage(
         />
 
         {/* Tags */}
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 3 }}>
+        <div className="mb-4 flex flex-wrap gap-2">
           {blogConfig.tags.slice(0, 10).map((tag, index) => (
-            <Chip
+            <span
               key={`tag-${index}`}
-              label={tag}
-              size="small"
-              variant="outlined"
-            />
+              className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              {tag}
+            </span>
           ))}
-        </Box>
+        </div>
 
         {/* Markdown Content */}
         <ServerMarkdownRenderer content={markdownContent} />
 
         {/* Bottom Social Share */}
-        <Box sx={{ mt: 4, pt: 4, borderTop: "1px solid #e0e0e0" }}>
-          <Typography variant="h6" gutterBottom>
+        <div className="mt-6 border-t border-slate-200 pt-6 dark:border-slate-800">
+          <h2 className="mb-2 text-lg font-bold text-slate-900 dark:text-white">
             Share this article
-          </Typography>
+          </h2>
           <SocialShareButtons
             pageUrl={`${process.env.HOSTNAME}/blog/${blogConfig.slug}`}
             heading={blogConfig.title}
           />
-        </Box>
+        </div>
       </div>
     </>
   );

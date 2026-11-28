@@ -182,10 +182,10 @@ export default function ToolsDirectoryPage() {
           <div className="w-full text-center space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
               <span className="w-2 h-2 rounded-full bg-sky-500"></span>
-              Complete Directory • 110+ Client-Side Utilities
+              Complete Directory • {allApps.length} Client-Side Utilities
             </div>
             <AppHeading heading="All Free Online Tools &amp; Utilities" />
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
               Every tool runs 100% in your browser using local WebAssembly, HTML5, and JavaScript APIs. Zero files or data ever leave your device.
             </p>
           </div>
@@ -216,13 +216,13 @@ export default function ToolsDirectoryPage() {
                   href={`#category-${encodeURIComponent(category)}`}
                   className="no-underline"
                 >
-                  <AppBox className="p-3 text-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-500 transition shadow-xs hover:shadow-md cursor-pointer">
-                    <AppText className="!font-bold !text-sm text-sky-600 dark:text-sky-400">
+                  <AppBox className="flex flex-col items-center gap-0.5 p-3 text-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-500 transition shadow-xs hover:shadow-md cursor-pointer">
+                    <span className="block font-bold text-sm text-sky-600 dark:text-sky-400">
                       {count}
-                    </AppText>
-                    <AppText className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    </span>
+                    <span className="block max-w-full truncate text-xs text-slate-600 dark:text-slate-300">
                       {category}
-                    </AppText>
+                    </span>
                   </AppBox>
                 </Link>
               );
