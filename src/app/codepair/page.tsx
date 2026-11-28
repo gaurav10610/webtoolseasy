@@ -657,7 +657,7 @@ function CodePairContent() {
           value={language}
           onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguageId)}
           aria-label="Select programming language"
-          className="h-8 max-w-[200px] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1.5 focus:ring-blue-500 cursor-pointer font-medium shadow-2xs transition-colors"
+          className="min-h-8 shrink-0 w-auto whitespace-nowrap bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1.5 focus:ring-blue-500 cursor-pointer font-medium shadow-2xs transition-colors"
         >
           <optgroup label="Web & Scripting (In-Browser Runtimes)">
             {LANGUAGE_REGISTRY.filter((l) => l.category === "Web & Scripting").map((lang) => (
@@ -688,7 +688,7 @@ function CodePairContent() {
             type="button"
             onClick={handleRunCode}
             disabled={isCompiling}
-            className={`h-8 px-3 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer focus:outline-none focus:ring-1.5 focus:ring-offset-1 focus:ring-offset-slate-950 ${
+            className={`min-h-8 px-2.5 py-1 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus:ring-1.5 focus:ring-offset-1 focus:ring-offset-slate-950 ${
               isCompiling
                 ? "bg-amber-600 animate-pulse focus:ring-amber-500"
                 : language === "sql"
@@ -722,7 +722,7 @@ function CodePairContent() {
             <button
               type="button"
               onClick={handleFormatCode}
-              className="h-8 px-2.5 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+              className="min-h-8 px-2.5 py-1 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Format JSON with 2-space indentation"
             >
               Format
@@ -730,7 +730,7 @@ function CodePairContent() {
             <button
               type="button"
               onClick={handleMinifyJson}
-              className="h-8 px-2.5 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+              className="min-h-8 px-2.5 py-1 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Minify JSON"
             >
               Minify
@@ -742,7 +742,7 @@ function CodePairContent() {
         <button
           type="button"
           onClick={() => setShowPreview(!showPreview)}
-          className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer border shadow-2xs ${
+          className={`min-h-8 px-2.5 py-1 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer border shadow-2xs whitespace-nowrap shrink-0 ${
             showPreview
               ? "bg-blue-600 hover:bg-blue-500 text-white border-blue-500"
               : "bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
@@ -763,7 +763,7 @@ function CodePairContent() {
             setTheme(nextTheme);
             P2PPersistence.saveState("codepair_theme", nextTheme);
           }}
-          className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+          className="min-h-8 px-2.5 py-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           title="Toggle Editor Theme"
         >
           <span>{theme === "vs-dark" ? "🌙" : "☀️"}</span>
@@ -774,7 +774,7 @@ function CodePairContent() {
         <button
           type="button"
           onClick={handleResetTemplate}
-          className="h-8 px-2.5 inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-800/60 hover:text-rose-600 dark:hover:text-rose-400 text-slate-600 dark:text-slate-400 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+          className="min-h-8 px-2.5 py-1 inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-800/60 hover:text-rose-600 dark:hover:text-rose-400 text-slate-600 dark:text-slate-400 text-xs font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           title="Reset to default language starter template"
         >
           <span>↺</span>
@@ -840,6 +840,9 @@ function CodePairContent() {
               wordWrap: "on",
               folding: true,
               smoothScrolling: true,
+              scrollbar: {
+                alwaysConsumeMouseWheel: false,
+              },
               cursorBlinking: "smooth",
               formatOnPaste: true,
               padding: { top: 12, bottom: 12 },

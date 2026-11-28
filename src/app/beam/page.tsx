@@ -509,7 +509,7 @@ export default function BeamSuitePage() {
     return (
       <div
         onClick={handleToggleUnmute}
-        className="relative w-screen h-screen bg-black overflow-hidden flex items-center justify-center cursor-pointer select-none"
+        className="fixed inset-0 z-50 w-dvw h-dvh bg-black overflow-hidden flex items-center justify-center cursor-pointer select-none"
       >
         <video
           ref={handleRemoteVideoRef}
@@ -518,16 +518,16 @@ export default function BeamSuitePage() {
           muted={isReceiverMuted}
           onLoadedMetadata={() => setHasRemoteVideoFrames(true)}
           onPlaying={() => setHasRemoteVideoFrames(true)}
-          className="w-full h-full object-contain pointer-events-none"
+          className="max-w-full max-h-full w-full h-full object-contain pointer-events-none"
         />
 
         {status !== "streaming" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 text-white space-y-3 p-6 text-center">
             <span className="w-3.5 h-3.5 rounded-full bg-blue-500 animate-ping"></span>
-            <div className="font-mono text-2xl font-bold tracking-widest text-blue-400">
+            <div className="font-mono text-xl sm:text-2xl font-bold tracking-widest text-blue-400">
               ROOM: {roomId}
             </div>
-            <p className="text-sm text-slate-300 max-w-sm">
+            <p className="text-xs sm:text-sm text-slate-300 max-w-sm">
               Waiting for phone camera or screen stream to connect...
             </p>
             <div className="text-xs text-slate-500 font-mono">
@@ -547,9 +547,12 @@ export default function BeamSuitePage() {
           </div>
         )}
 
-        {/* Minimal hover overlay for status & audio */}
-        <div className="absolute bottom-4 right-4 bg-black/75 backdrop-blur-md rounded-lg px-3 py-1.5 text-xs text-white flex items-center gap-2.5 border border-white/10 shadow-lg">
-          <span className="inline-flex items-center gap-1.5 font-mono text-slate-300 text-[11px]">
+        {/* Minimal overlay for status, audio, and exit kept inside safe viewport bounds */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-[calc(100%-1.5rem)] bg-black/80 backdrop-blur-md rounded-lg px-3 py-1.5 text-xs text-white flex flex-wrap items-center gap-2 sm:gap-2.5 border border-white/15 shadow-lg"
+        >
+          <span className="inline-flex items-center gap-1.5 font-mono text-slate-300 text-[11px] whitespace-nowrap">
             <span className={`w-2 h-2 rounded-full ${status === "streaming" ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`}></span>
             {status}
           </span>
@@ -559,9 +562,19 @@ export default function BeamSuitePage() {
               e.stopPropagation();
               handleToggleUnmute();
             }}
-            className="hover:underline cursor-pointer font-medium text-slate-200"
+            className="hover:underline cursor-pointer font-medium text-slate-200 whitespace-nowrap"
           >
             {isReceiverMuted ? "🔇 Click to Unmute" : "🔊 Audio Live"}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsCleanView(false);
+            }}
+            className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-medium text-slate-100 cursor-pointer whitespace-nowrap"
+          >
+            Exit OBS Mode
           </button>
         </div>
       </div>
@@ -569,7 +582,7 @@ export default function BeamSuitePage() {
   }
 
   return (
-    <div className={`min-h-screen ${isDimScreen ? "bg-black opacity-15" : "bg-slate-50 dark:bg-slate-950"} text-slate-900 dark:text-slate-100 transition-opacity duration-300`}>
+    <div className={`w-full text-slate-900 dark:text-slate-100 transition-opacity duration-300 ${isDimScreen ? "opacity-15" : ""}`}>
       {/* Uniform Persistent P2P Connection Header - Visible At All Times */}
       <P2PConnectionHeader
         appName="BeamSuite"
@@ -605,14 +618,14 @@ export default function BeamSuitePage() {
         <button
           type="button"
           onClick={() => setIsCleanView(!isCleanView)}
-          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-md transition cursor-pointer"
+          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-md transition cursor-pointer whitespace-nowrap shrink-0"
           title="Toggle Fullscreen OBS Browser Source View"
         >
           OBS Mode
         </button>
       </P2PConnectionHeader>
 
-      <div className="max-w-4xl mx-auto py-6 sm:py-8 px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+      <div className="max-w-4xl mx-auto py-4 sm:py-6 space-y-5 sm:space-y-6">
         {/* Restored Session Notification for Sender */}
         {isRestoredSession && role === "sender" && !localStream && (
           <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
@@ -666,7 +679,7 @@ export default function BeamSuitePage() {
         )}
 
         {/* Main Studio Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-3.5 sm:p-6 space-y-5 sm:space-y-6">
           {!isInRoom ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
               {/* Option A: Start Camera Stream (Sender) */}
@@ -708,14 +721,14 @@ export default function BeamSuitePage() {
                     <button
                       onClick={() => void handleStartSender()}
                       disabled={isStartingMedia}
-                      className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px] whitespace-nowrap"
                     >
-                      {isStartingMedia ? "Starting..." : "📷 Camera Stream"}
+                      {isStartingMedia ? "Starting..." : "📷 Camera"}
                     </button>
                     <button
                       onClick={() => void handleStartScreenShareSender()}
                       disabled={isStartingMedia}
-                      className="py-2.5 px-3 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-2.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium rounded-lg text-xs sm:text-sm shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 min-h-[44px] whitespace-nowrap"
                     >
                       🖥️ Share Screen
                     </button>
@@ -725,7 +738,7 @@ export default function BeamSuitePage() {
                     <input
                       type="text"
                       aria-label="Enter room code as sender"
-                      placeholder="Or enter existing Room Code"
+                      placeholder="Room code"
                       value={joinInput}
                       onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
                       onKeyDown={(e) => {
@@ -733,7 +746,7 @@ export default function BeamSuitePage() {
                           void handleStartSender(joinInput);
                         }
                       }}
-                      className="flex-1 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
+                      className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase placeholder:tracking-normal placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
                       maxLength={12}
                     />
                     <button
@@ -770,7 +783,7 @@ export default function BeamSuitePage() {
                     <input
                       type="text"
                       aria-label="Enter room code as receiver"
-                      placeholder="Watch Room Code (e.g. ABC-123)"
+                      placeholder="Watch room code"
                       value={joinInput}
                       onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
                       onKeyDown={(e) => {
@@ -778,7 +791,7 @@ export default function BeamSuitePage() {
                           void handleJoinRoomAsReceiver(joinInput);
                         }
                       }}
-                      className="flex-1 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
+                      className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-center font-mono tracking-widest uppercase placeholder:tracking-normal placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px]"
                       maxLength={12}
                     />
                     <button
@@ -818,7 +831,7 @@ export default function BeamSuitePage() {
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button
                     onClick={handleCopyObsLink}
-                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
                     title="Copy OBS Browser Source URL"
                   >
                     {copiedObsLink ? "✓ Copied" : "📋 OBS Link"}
@@ -826,14 +839,14 @@ export default function BeamSuitePage() {
 
                   <button
                     onClick={() => setShowQrModal(true)}
-                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
                   >
                     📱 Scan Phone
                   </button>
 
                   <button
                     onClick={handleDisconnect}
-                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900 transition cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900 transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Disconnect
                   </button>
@@ -850,7 +863,7 @@ export default function BeamSuitePage() {
               </div>
 
               {/* Video Viewport Area */}
-              <div className="relative aspect-video rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 shadow-inner flex items-center justify-center">
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 shadow-inner flex items-center justify-center">
                 {role === "sender" ? (
                   /* Local Stream View (Sender Mode) */
                   <video
@@ -858,11 +871,11 @@ export default function BeamSuitePage() {
                     autoPlay
                     playsInline
                     muted
-                    className="w-full h-full object-contain"
+                    className="max-w-full max-h-full w-full h-full object-contain"
                   />
                 ) : (
                   /* Remote Stream View (Receiver / OBS Mode) */
-                  <div className="relative w-full h-full flex items-center justify-center">
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
                     <video
                       ref={handleRemoteVideoRef}
                       autoPlay
@@ -870,7 +883,7 @@ export default function BeamSuitePage() {
                       muted={isReceiverMuted}
                       onLoadedMetadata={() => setHasRemoteVideoFrames(true)}
                       onPlaying={() => setHasRemoteVideoFrames(true)}
-                      className="w-full h-full object-contain"
+                      className="max-w-full max-h-full w-full h-full object-contain"
                     />
 
                     {/* Unmute Action Banner if Autoplay Was Restricted by Browser */}
