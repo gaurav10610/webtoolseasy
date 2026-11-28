@@ -260,7 +260,7 @@ export default function DropStreamPage() {
   const isInRoom = Boolean(roomId && status !== "disconnected");
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="w-full text-slate-900 dark:text-slate-100">
       {/* Uniform Persistent P2P Connection Header - Visible At All Times */}
       <P2PConnectionHeader
         appName="DropStream"
@@ -300,7 +300,7 @@ export default function DropStreamPage() {
         )}
       </P2PConnectionHeader>
 
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-4xl mx-auto py-4 sm:py-6 space-y-6">
         {/* Header Hero */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -334,7 +334,7 @@ export default function DropStreamPage() {
         )}
 
         {/* Main Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 lg:p-8 space-y-6">
           {/* Room Controls Bar */}
           {!isInRoom ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
@@ -390,10 +390,10 @@ export default function DropStreamPage() {
             /* Connected Room Dashboard */
             <div className="space-y-6">
               {/* Tabs: Files vs Secret Notes */}
-              <div className="flex border-b border-slate-200 dark:border-slate-800">
+              <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800">
                 <button
                   onClick={() => setActiveTab("files")}
-                  className={`pb-2.5 px-4 text-sm font-semibold border-b-2 transition cursor-pointer ${
+                  className={`pb-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === "files"
                       ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
                       : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -403,13 +403,13 @@ export default function DropStreamPage() {
                 </button>
                 <button
                   onClick={() => setActiveTab("notes")}
-                  className={`pb-2.5 px-4 text-sm font-semibold border-b-2 transition cursor-pointer ${
+                  className={`pb-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === "notes"
                       ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
                       : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                   }`}
                 >
-                  📝 Secret Notes & Text ({chatMessages.length})
+                  📝 Secret Notes ({chatMessages.length})
                 </button>
               </div>
 

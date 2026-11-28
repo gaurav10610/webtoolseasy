@@ -160,9 +160,13 @@ export function P2PConnectionHeader({
 
   return (
     <div
-      className={`${isSticky ? "sticky top-16 z-30" : "relative z-10"} w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-xs transition-all ${className}`}
+      className={`${
+        isSticky
+          ? "relative z-20 md:sticky md:top-[65px] md:z-30 rounded-xl border border-slate-200/80 dark:border-slate-800/80"
+          : "relative z-10 border-b border-slate-200/80 dark:border-slate-800/80"
+      } w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-xs transition-all ${className}`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2 sm:px-4">
         {/* Left: App Identity & Persistent Connection State */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2">
@@ -238,12 +242,12 @@ export function P2PConnectionHeader({
         </div>
 
         {/* Center / Right: Room Actions & Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
           {roomId ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {/* Room Code Badge */}
               <div
-                className="h-8 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200"
+                className="min-h-8 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0"
                 title="Room Code"
               >
                 <span className="text-[10px] uppercase font-bold text-slate-400">
@@ -256,7 +260,7 @@ export function P2PConnectionHeader({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="h-8 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer"
+                className="min-h-8 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                 title="Copy direct invite link"
               >
                 {copied ? (
@@ -302,7 +306,7 @@ export function P2PConnectionHeader({
               <button
                 type="button"
                 onClick={handleShowQr}
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer"
+                className="min-h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer shrink-0"
                 title="Display QR code for phone pairing"
               >
                 <svg
@@ -325,7 +329,7 @@ export function P2PConnectionHeader({
                 <button
                   type="button"
                   onClick={onReconnect}
-                  className="h-8 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 active:scale-95 transition cursor-pointer"
+                  className="min-h-8 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                   title="Force fresh signaling & WebRTC reconnection"
                 >
                   <svg
@@ -350,7 +354,7 @@ export function P2PConnectionHeader({
                 <button
                   type="button"
                   onClick={onLeaveRoom}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-500 transition cursor-pointer"
+                  className="min-h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-500 transition cursor-pointer shrink-0"
                   title="Leave Room"
                 >
                   <svg
@@ -370,12 +374,12 @@ export function P2PConnectionHeader({
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {onNewRoom && (
                 <button
                   type="button"
                   onClick={onNewRoom}
-                  className="h-8 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3 text-xs font-semibold text-white active:scale-95 transition shadow-2xs cursor-pointer"
+                  className="min-h-8 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-2.5 py-1 text-xs font-semibold text-white active:scale-95 transition shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>Create Room</span>
                 </button>
@@ -384,7 +388,7 @@ export function P2PConnectionHeader({
                 <div className="flex items-center gap-1">
                   <input
                     type="text"
-                    placeholder="ROOM CODE"
+                    placeholder="CODE"
                     value={joinInputValue}
                     onChange={(e) => setJoinInputValue(e.target.value.toUpperCase())}
                     onKeyDown={(e) => {
@@ -392,14 +396,14 @@ export function P2PConnectionHeader({
                         onJoinRoom(joinInputValue.trim());
                       }
                     }}
-                    className="h-8 w-28 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono uppercase tracking-wider text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1.5 focus:ring-blue-500"
+                    className="min-h-8 w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono uppercase tracking-wider text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1.5 focus:ring-blue-500"
                     maxLength={12}
                   />
                   <button
                     type="button"
                     onClick={() => joinInputValue.trim() && onJoinRoom(joinInputValue.trim())}
                     disabled={!joinInputValue.trim()}
-                    className="h-8 px-2.5 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium disabled:opacity-40 transition cursor-pointer"
+                    className="min-h-8 px-2.5 py-1 inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium disabled:opacity-40 transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Join
                   </button>
@@ -410,7 +414,7 @@ export function P2PConnectionHeader({
 
           {/* Child controls (e.g. Run, Console, Switch camera) */}
           {children && (
-            <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5 sm:pl-2 sm:border-l sm:border-slate-200 sm:dark:border-slate-800">
               {children}
             </div>
           )}
