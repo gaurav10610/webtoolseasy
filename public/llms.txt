@@ -1,6 +1,6 @@
 # WebToolsEasy (webtoolseasy.com)
 
-> Zero-Upload Browser Media Studio, Private Whisper AI Subtitles, End-to-End Encrypted Share & 109 Client-Side Utilities.
+> Zero-Upload Browser Media Studio, Private Whisper AI Subtitles, End-to-End Encrypted Share & 96 Canonical Client-Side Utilities (151 indexed URLs).
 
 WebToolsEasy executes video encoding, trimming, audio extraction, AI speech recognition, and utility workflows locally inside the user's browser using WebCodecs (`mediabunny`), WebGPU/WASM (`@huggingface/transformers`), WebCrypto AES-256-GCM, and direct WebRTC DataChannels.
 
@@ -13,8 +13,8 @@ WebToolsEasy executes video encoding, trimming, audio extraction, AI speech reco
 - [DropStream P2P File Transfer](https://webtoolseasy.com/drop): Peer-to-peer WebRTC file transfer streaming large incoming files directly via Origin Private File System (OPFS).
 - [BeamSuite](https://webtoolseasy.com/beam): Wireless P2P phone camera & screen stream to OBS Browser Source.
 - [CodePair Collaborative IDE](https://webtoolseasy.com/codepair): P2P multi-cursor code editor with Pyodide Python, SQLite WASM, TypeScript, Ruby WASM, Lua, and JavaScript execution.
-- [109 Client-Side Utilities Directory](https://webtoolseasy.com/tools): Free developer, PDF, image, text, and calculator tools running locally.
-- [Engineering Guides](https://webtoolseasy.com/blog): In-depth guides on zero-cloud tools and cryptography.
+- [96 Client-Side Utilities Directory](https://webtoolseasy.com/tools): Free developer, PDF, image, text, and calculator tools running locally.
+- [Engineering Guides](https://webtoolseasy.com/blog): In-depth guides on zero-cloud tools and cryptography (12 guides).
 
 ## Popular Targeted Video Workflows
 

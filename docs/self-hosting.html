@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Self-Hosting WebToolsEasy — Next.js App, Cloudflare Worker &amp; Edge Purge</title>
+  <meta name="description" content="Complete self-hosting guide for WebToolsEasy: run Next.js 16 locally, deploy serverless WebRTC signaling to Cloudflare Workers & Durable Objects, configure RSC-safe Cloudflare caching, and automate cache invalidation.">
+  <link rel="canonical" href="https://gaurav10610.github.io/webtoolseasy/self-hosting.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Self-Hosting WebToolsEasy + Cloudflare Durable Object Signaling">
+  <meta property="og:description" content="Step-by-step instructions to self-host the WebToolsEasy frontend, signaling worker, and Cloudflare cache automation.">
+  <meta property="og:url" content="https://gaurav10610.github.io/webtoolseasy/self-hosting.html">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">WebToolsEasy Docs</a>
+      <nav aria-label="Primary documentation navigation">
+        <ul class="nav-list">
+          <li><a href="./index.html">Overview</a></li>
+          <li><a href="./media-presets.html">30 Media Presets</a></li>
+          <li><a href="./architecture.html">Architecture</a></li>
+          <li><a href="./self-hosting.html" aria-current="page">Self-Hosting</a></li>
+          <li><a href="https://github.com/gaurav10610/webtoolseasy">GitHub</a></li>
+          <li><a class="cta-pill" href="https://webtoolseasy.com/">Launch Live App</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Deployment &amp; Operations</span>
+      <h1>Self-Hosting &amp; Contributor Setup</h1>
+      <p class="lead">
+        Run the entire WebToolsEasy suite locally, deploy the Next.js 16 static/SSG app, or operate your own Cloudflare Durable Objects WebRTC signaling endpoint.
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="local-setup-heading">
+      <h2 id="local-setup-heading">1. Local Next.js Development (Node 22+)</h2>
+      <figure>
+        <figcaption id="clone-caption">Clone the MIT repository, configure optional env vars, and boot Next.js:</figcaption>
+        <pre role="region" aria-labelledby="clone-caption" tabindex="0"><code>git clone https://github.com/gaurav10610/webtoolseasy.git
+cd webtoolseasy
+npm install
+cp .env.example .env.local
+npm run dev</code></pre>
+      </figure>
+    </section>
+
+    <section class="section" aria-labelledby="worker-setup-heading">
+      <h2 id="worker-setup-heading">2. Deploy the WebRTC Signaling Worker (Cloudflare Durable Objects)</h2>
+      <p>The signaling service powering <a href="https://webtoolseasy.com/drop">DropStream</a>, <a href="https://webtoolseasy.com/beam">BeamSuite</a>, and <a href="https://webtoolseasy.com/codepair">CodePair</a> lives inside <code>signaling-worker/</code> and uses Durable Objects with WebSocket Hibernation:</p>
+      <figure>
+        <figcaption id="worker-caption">Deploy your own signaling endpoint with Wrangler:</figcaption>
+        <pre role="region" aria-labelledby="worker-caption" tabindex="0"><code>cd signaling-worker
+npm install
+npm run typecheck
+npx wrangler deploy</code></pre>
+      </figure>
+      <p>Point the frontend to your worker by adding <code>NEXT_PUBLIC_SIGNALING_URL=wss://your-worker.workers.dev</code> in <code>.env.local</code> or your Vercel environment settings.</p>
+    </section>
+
+    <section class="section" aria-labelledby="verify-heading">
+      <h2 id="verify-heading">3. Verification, Cloudflare Cache Purge &amp; Live Checks</h2>
+      <figure>
+        <figcaption id="qa-caption">Pre-PR verification and post-deploy Cloudflare edge purge commands:</figcaption>
+        <pre role="region" aria-labelledby="qa-caption" tabindex="0"><code>npm run lint &amp;&amp; npm run test:unit &amp;&amp; npx tsc --noEmit &amp;&amp; npm run build
+
+# After Vercel deployment reaches Ready:
+npm run cf:purge -- --all --force
+npm run verify:deployment</code></pre>
+      </figure>
+      <h3>Required `.env.local` Variables for Cloudflare Cache CLI</h3>
+      <ul>
+        <li><code>CLOUDFLARE_ZONE_ID</code> — Target Cloudflare Zone ID for your domain.</li>
+        <li><code>CLOUDFLARE_API_TOKEN</code> — Scoped API Token granted <code>Zone -&gt; Cache Purge -&gt; Purge</code>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><strong>WebToolsEasy Docs</strong> · <a href="./index.html">Back to Overview</a></div>
+      <div><a href="https://webtoolseasy.com/">webtoolseasy.com</a> · <a href="https://github.com/gaurav10610/webtoolseasy">GitHub Source</a></div>
+    </div>
+  </footer>
+</body>
+</html>

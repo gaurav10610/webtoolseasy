@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>WebToolsEasy Open Source Docs — Zero-Upload Media Studio, AI Whisper & P2P Suite</title>
+  <meta name="description" content="Official open-source documentation and architecture guide for WebToolsEasy: WebCodecs target-size video compression, offline Whisper AI captions, AES-256-GCM .wte encrypted share, DropStream, BeamSuite, CodePair, and 96+ offline browser utilities.">
+  <link rel="canonical" href="https://gaurav10610.github.io/webtoolseasy/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="WebToolsEasy Open Source Documentation & Browser Architecture">
+  <meta property="og:description" content="Explore how WebToolsEasy compresses video to exact MB caps with WebCodecs, runs Whisper AI offline, encrypts files with AES-256-GCM, and streams P2P with WebRTC + Cloudflare Durable Objects.">
+  <meta property="og:url" content="https://gaurav10610.github.io/webtoolseasy/">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "WebToolsEasy",
+    "description": "Open-source zero-upload browser Media Studio (WebCodecs & Whisper AI), client-side AES-256-GCM encrypted sharing, WebRTC P2P workspaces (DropStream, BeamSuite, CodePair), and 96 offline developer/PDF/image tools.",
+    "codeRepository": "https://github.com/gaurav10610/webtoolseasy",
+    "url": "https://webtoolseasy.com/",
+    "programmingLanguage": ["TypeScript", "JavaScript", "WebAssembly"],
+    "runtimePlatform": "Modern Web Browsers, Next.js 16, Cloudflare Workers",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Gaurav Kumar Yadav",
+      "url": "https://github.com/gaurav10610"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="WebToolsEasy Documentation Home">
+        <span>WebToolsEasy Docs</span>
+      </a>
+      <nav aria-label="Primary documentation navigation">
+        <ul class="nav-list">
+          <li><a href="./index.html" aria-current="page">Overview</a></li>
+          <li><a href="./media-presets.html">30 Media Presets</a></li>
+          <li><a href="./architecture.html">Architecture</a></li>
+          <li><a href="./self-hosting.html">Self-Hosting</a></li>
+          <li><a href="https://github.com/gaurav10610/webtoolseasy">GitHub</a></li>
+          <li><a class="cta-pill" href="https://webtoolseasy.com/">Launch Live App</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">MIT Open Source · Zero-Upload Local Compute</span>
+      <h1>Zero-Upload Browser Media Studio, Encrypted Share &amp; WebRTC P2P Architecture</h1>
+      <p class="lead">
+        <a href="https://webtoolseasy.com/">WebToolsEasy</a> runs hardware-accelerated WebCodecs video encoding, offline Whisper AI speech recognition, client-side AES-256-GCM encryption, and peer-to-peer WebRTC collaboration entirely inside modern browsers — zero video uploads, zero accounts, and 151 statically served routes.
+      </p>
+      <div class="hero-actions">
+        <a class="cta-pill" href="https://webtoolseasy.com/">Open WebToolsEasy.com</a>
+        <a class="cta-secondary" href="./media-presets.html">Browse 30 Video &amp; Audio Presets</a>
+        <a class="cta-secondary" href="https://github.com/gaurav10610/webtoolseasy">View Source on GitHub</a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="workbenches-heading">
+      <h2 id="workbenches-heading">Live Product Workbenches</h2>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <h3>Target-Size Media Studio</h3>
+            <p>Compress MP4/MOV/MKV/WebM files directly to strict platform limits (GitHub PRs 9.5 MB, Discord 19 MB, WhatsApp HD 15.5 MB, Gmail MIME-safe 18 MB, Slack 48 MB) using WebCodecs via <code>mediabunny</code>.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">WebCodecs + Worker</span>
+            <a href="https://webtoolseasy.com/">Open Studio</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>Offline Whisper AI Captions</h3>
+            <p>Generate timestamped <code>.SRT</code>, <code>.VTT</code>, and plain transcripts in-browser via quantized ONNX Whisper models accelerated by WebGPU with automatic WASM fallback.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">WebGPU / WASM</span>
+            <a href="https://webtoolseasy.com/media/transcribe-video-to-srt-offline">Transcribe Offline</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>Encrypted Vault (.wte)</h3>
+            <p>Chunked browser-side <code>AES-256-GCM</code> package encryption where 256-bit keys live solely inside URL <code>#k=</code> fragments and never hit origin logs or servers.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">WebCrypto Zero-Knowledge</span>
+            <a href="https://webtoolseasy.com/s">Open Vault</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>DropStream P2P File Transfer</h3>
+            <p>Stream multi-gigabyte files directly between browsers over WebRTC DataChannels backed by Origin Private File System (OPFS) sequential queues with no cloud caps.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">WebRTC + OPFS</span>
+            <a href="https://webtoolseasy.com/drop">Open DropStream</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>BeamSuite OBS Camera Bridge</h3>
+            <p>Turn smartphones or laptops into 1080p 60fps wireless cameras or screen sources for OBS Studio with full-viewport Clean OBS Mode and camera controls.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">MediaStream + OBS</span>
+            <a href="https://webtoolseasy.com/beam">Open BeamSuite</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>CodePair Collaborative IDE</h3>
+            <p>Peer-to-peer Monaco editor with client-side execution for JavaScript, TypeScript, Python (Pyodide), SQL (SQLite WASM), Ruby, Lua, HTML, and Markdown.</p>
+          </div>
+          <div class="card-meta">
+            <span class="badge">Monaco + WASM</span>
+            <a href="https://webtoolseasy.com/codepair">Open CodePair</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Why Zero-Upload Browser Processing Beats Cloud Upload Tools</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Workflow Dimension</th>
+              <th>WebToolsEasy (Client-Side)</th>
+              <th>Traditional Cloud Converters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Data Privacy &amp; Compliance</td>
+              <td>Files never leave local RAM / OPFS</td>
+              <td>Requires full file upload to third-party servers</td>
+            </tr>
+            <tr>
+              <td>Turnaround Latency</td>
+              <td>Zero upload wait; immediate WebCodecs processing</td>
+              <td>Slow upload + server queue + download cycle</td>
+            </tr>
+            <tr>
+              <td>Paywalls &amp; Watermarks</td>
+              <td>100% free &amp; MIT open source, zero watermarks</td>
+              <td>Aggressive MB caps, daily quotas, paid upgrades</td>
+            </tr>
+            <tr>
+              <td>Deterministic Size Planning</td>
+              <td>Reserves 6% mux buffer + MIME expansion safety margin</td>
+              <td>Fixed presets that often overshoot email/PR caps</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="utilities-heading">
+      <h2 id="utilities-heading">Classic Client-Side Utilities &amp; Technical Guides</h2>
+      <p>Alongside Media Studio and the WebRTC P2P tools, WebToolsEasy hosts <strong>96 canonical utility routes</strong> across developer, PDF, image, text, and finance categories, plus <strong>12 engineering deep-dive guides</strong>:</p>
+      <ul>
+        <li><a href="https://webtoolseasy.com/tools/category/dev-tools">Developer Utilities</a> — JSON/YAML/SQL/HTML formatters, JWT decoder, regex tester, diff viewer, hash generator</li>
+        <li><a href="https://webtoolseasy.com/tools/category/pdf-tools">PDF Workflows</a> — client-side PDF merge, split, compress, editor, image conversion, OCR</li>
+        <li><a href="https://webtoolseasy.com/tools/category/image-tools">Image Engineering</a> — client-side compressor, cropper, palette extractor, SVG/format conversion</li>
+        <li><a href="https://webtoolseasy.com/blog">Technical Guides</a> — offline encryption, JWT inspection, client-side PDF security, and browser processing guides</li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently Asked Technical Questions</h2>
+      <div class="faq-list">
+        <details name="faq" open>
+          <summary>How does WebToolsEasy compress videos offline to exact megabyte targets?</summary>
+          <p>A dedicated bitrate planner calculates video and audio bitrates from clip duration and destination caps (such as 9.5 MB for GitHub PRs or 18 MB for Gmail MIME Base64 overhead), reserving a 6% container buffer before encoding locally via WebCodecs and <code>mediabunny</code>.</p>
+        </details>
+        <details name="faq">
+          <summary>What backend infrastructure does the WebRTC P2P suite use?</summary>
+          <p>Only SDP/ICE signaling touches a server: the open-source <code>signaling-worker</code> runs on Cloudflare Workers + Durable Objects using the WebSocket Hibernation API. All file bytes, screen frames, and keystrokes flow peer-to-peer over encrypted WebRTC channels.</p>
+        </details>
+        <details name="faq">
+          <summary>Can I self-host WebToolsEasy and inspect every tool's source code?</summary>
+          <p>Yes. Every route, tool module, Cloudflare signaling worker, and cache automation script is MIT-licensed in this repository. Follow the <a href="./self-hosting.html">Self-Hosting Guide</a> to deploy locally, on Vercel, or on Cloudflare.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>WebToolsEasy</strong> · MIT Open Source Documentation by <a href="https://github.com/gaurav10610">Gaurav Kumar Yadav</a>
+      </div>
+      <div>
+        <a href="https://webtoolseasy.com/">Live Product</a> ·
+        <a href="https://webtoolseasy.com/media">Media Presets</a> ·
+        <a href="https://webtoolseasy.com/tools">Utilities</a> ·
+        <a href="https://github.com/gaurav10610/webtoolseasy">Repository</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
