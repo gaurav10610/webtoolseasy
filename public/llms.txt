@@ -1,26 +1,28 @@
 # WebToolsEasy (webtoolseasy.com)
 
-> Zero-Upload Browser Media Studio, Private Whisper AI Subtitles, End-to-End Encrypted Share & 110+ Client-Side Utilities.
+> Zero-Upload Browser Media Studio, Private Whisper AI Subtitles, End-to-End Encrypted Share & 109 Client-Side Utilities.
 
 WebToolsEasy executes video encoding, trimming, audio extraction, AI speech recognition, and utility workflows locally inside the user's browser using WebCodecs (`mediabunny`), WebGPU/WASM (`@huggingface/transformers`), WebCrypto AES-256-GCM, and direct WebRTC DataChannels.
 
 ## Primary Workbenches
 
-- [Media Studio (Home)](https://webtoolseasy.com/): Compress videos to exact target megabytes (Discord 9.5 MB, WhatsApp 15.5 MB, Gmail 24 MB, Slack 48 MB), trim & crop (`16:9`, `9:16`, `1:1`, `4:5`), extract MP3/WAV/M4A/Opus, generate `.SRT`/`.VTT` captions offline with Whisper AI, and create animated GIFs.
-- [All Media Studio Presets](https://webtoolseasy.com/media): Directory of 28 specialized video/audio workflows.
+- [Media Studio (Home)](https://webtoolseasy.com/): Compress videos to exact target megabytes (GitHub PR 9.5 MB, WhatsApp HD 15.5 MB, Gmail MIME-safe 18 MB, Discord Free 19 MB, Slack 48 MB), trim & crop (`16:9`, `9:16`, `1:1`, `4:5`), extract MP3/WAV/M4A/Opus, generate `.SRT`/`.VTT` captions offline with Whisper AI, and create animated GIFs.
+- [All Media Studio Presets](https://webtoolseasy.com/media): Directory of 30 specialized video/audio workflows.
 - [Browser Video Studio](https://webtoolseasy.com/studio): Trim, crop, rotate, remux, and extract media tracks offline.
 - [Encrypted Vault & Package Decryptor](https://webtoolseasy.com/s): Decrypt AES-256-GCM zero-knowledge shares and portable `.wte` packages where the key resides only in URL fragments.
 - [DropStream P2P File Transfer](https://webtoolseasy.com/drop): Peer-to-peer WebRTC file transfer streaming large incoming files directly via Origin Private File System (OPFS).
 - [BeamSuite](https://webtoolseasy.com/beam): Wireless P2P phone camera & screen stream to OBS Browser Source.
 - [CodePair Collaborative IDE](https://webtoolseasy.com/codepair): P2P multi-cursor code editor with Pyodide Python, SQLite WASM, TypeScript, Ruby WASM, Lua, and JavaScript execution.
-- [110+ Client-Side Utilities Directory](https://webtoolseasy.com/tools): Free developer, PDF, image, text, and calculator tools running locally.
+- [109 Client-Side Utilities Directory](https://webtoolseasy.com/tools): Free developer, PDF, image, text, and calculator tools running locally.
 - [Engineering Guides](https://webtoolseasy.com/blog): In-depth guides on zero-cloud tools and cryptography.
 
 ## Popular Targeted Video Workflows
 
-- [Compress Video for Discord Under 10 MB](https://webtoolseasy.com/media/compress-video-for-discord)
-- [Compress Video for WhatsApp Under 16 MB](https://webtoolseasy.com/media/compress-video-for-whatsapp)
-- [Compress Video for Gmail Attachment](https://webtoolseasy.com/media/compress-video-for-gmail)
+- [Compress Video for Discord Under 20 MB](https://webtoolseasy.com/media/compress-video-for-discord)
+- [Compress Screen Recording for GitHub PRs Under 10 MB](https://webtoolseasy.com/media/compress-video-for-github)
+- [Compress Video for Gmail MIME-Safe Under 25 MB](https://webtoolseasy.com/media/compress-video-for-gmail)
+- [Compress Video for Outlook Email Under 20 MB](https://webtoolseasy.com/media/compress-video-for-outlook)
+- [Compress Video for WhatsApp HD (15.5 MB)](https://webtoolseasy.com/media/compress-video-for-whatsapp)
 - [Compress Video for Slack Under 50 MB](https://webtoolseasy.com/media/compress-video-for-slack)
 - [Trim Video Without Re-Encoding](https://webtoolseasy.com/media/trim-video-without-reencoding)
 - [Cut & Crop Video for YouTube Shorts (9:16)](https://webtoolseasy.com/media/cut-video-for-youtube-shorts)

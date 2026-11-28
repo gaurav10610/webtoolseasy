@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "WebToolsEasy — Zero-Upload Browser Media Studio & Utilities",
     short_name: "WebToolsEasy",
     description:
-      "Compress videos for Discord/WhatsApp/Gmail, trim & crop 9:16 Reels, generate private AI Whisper captions, transfer gigabytes P2P, and run 110+ browser tools locally.",
+      "Compress videos for GitHub PRs (10 MB), Discord (20 MB), WhatsApp, and Gmail MIME, trim & crop 9:16 Reels, generate private AI Whisper captions, transfer gigabytes P2P, and run 109 browser tools locally.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

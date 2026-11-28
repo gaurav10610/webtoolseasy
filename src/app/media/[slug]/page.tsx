@@ -12,6 +12,7 @@ import {
 } from "@/components/structuredData";
 import {
   getMediaPresetBySlug,
+  getPresetSpecs,
   MEDIA_SEO_PRESETS,
 } from "@/lib/media-studio/presets";
 
@@ -28,7 +29,7 @@ export async function generateMetadata(props: {
   const preset = getMediaPresetBySlug(slug);
   if (!preset) {
     return {
-      title: "Media Workflow Not Found | WebToolsEasy",
+      title: "Media Workflow Not Found",
       robots: "noindex, nofollow",
     };
   }
@@ -69,6 +70,7 @@ export default async function MediaPresetPage(props: {
   }
 
   const canonicalUrl = `${hostname}/media/${preset.slug}`;
+  const presetSpecs = getPresetSpecs(preset);
   const structuredSchemas: Array<Record<string, unknown>> = [
     generateBreadcrumbSchema({
       items: [
@@ -164,6 +166,56 @@ export default async function MediaPresetPage(props: {
                 </li>
               ))}
             </ol>
+          </div>
+
+          {/* Verified Technical Specification & Platform Constraints Table */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/70">
+            <h2
+              id="preset-specs-heading"
+              className="text-lg font-bold text-slate-900 dark:text-white"
+            >
+              Technical Specifications &amp; Platform Limits
+            </h2>
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="preset-specs-heading"
+              className="mt-4 max-h-[460px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800"
+            >
+              <table className="w-full border-separate border-spacing-0 text-left text-xs sm:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="border-b border-slate-200 px-4 py-3 font-semibold dark:border-slate-800"
+                    >
+                      Parameter
+                    </th>
+                    <th
+                      scope="col"
+                      className="border-b border-slate-200 px-4 py-3 font-semibold dark:border-slate-800"
+                    >
+                      Verified Constraint / Behavior
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {presetSpecs.map((spec) => (
+                    <tr key={spec.label}>
+                      <th
+                        scope="row"
+                        className="sticky left-0 z-0 w-2/5 min-w-[140px] border-b border-slate-100 bg-white px-4 py-3 font-semibold text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+                      >
+                        {spec.label}
+                      </th>
+                      <td className="border-b border-slate-100 px-4 py-3 text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                        {spec.value}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Preset Specific FAQs */}

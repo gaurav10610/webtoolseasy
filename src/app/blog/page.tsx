@@ -7,7 +7,7 @@ import {
 import { getAllBlogPosts, sortBlogPostsByDate } from "@/data/blogPosts";
 import { join, map } from "lodash-es";
 
-const pageTitle = "Web Development Guides & Online Tools Blog | WebToolsEasy";
+const pageTitle = "Web Development Guides & Online Tools Blog";
 const pageDescription =
   "Expert tutorials and guides on JWT authentication, API security, web development tools, and productivity solutions. Learn how to leverage powerful online tools for efficient development.";
 const keywords: string[] = [

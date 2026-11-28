@@ -52,7 +52,7 @@ const nextConfig = {
           {
             key: "Vary",
             value:
-              "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept-Encoding",
+              "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, Accept-Encoding",
           },
           {
             key: "X-Content-Type-Options",
