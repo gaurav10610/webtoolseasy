@@ -43,9 +43,12 @@ Before opening a PR, run:
 
 ```bash
 npm run lint
-npm run test
+npm run test:unit
+npx tsc --noEmit
 npm run build
 ```
+
+For end-to-end verification, see `npm run test:e2e`. See also [ARCHITECTURE.md](ARCHITECTURE.md), [BLOG_ARCHITECTURE.md](BLOG_ARCHITECTURE.md), and our [GitHub Pages Documentation](https://gaurav10610.github.io/webtoolseasy/).
 
 PRs should include:
 

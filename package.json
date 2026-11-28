@@ -1,7 +1,7 @@
 {
   "name": "webtoolseasy",
   "version": "0.1.0",
-  "description": "Open source privacy-first collection of 110+ free online tools for JSON, PDF, image, text, video, and SEO workflows.",
+  "description": "Zero-upload browser Media Studio (WebCodecs video compression & Whisper AI captions), AES-256-GCM encrypted share, WebRTC P2P suite (DropStream, BeamSuite, CodePair) & 96 offline client-side utilities.",
   "homepage": "https://webtoolseasy.com",
   "repository": {
     "type": "git",
@@ -11,13 +11,17 @@
     "url": "https://github.com/gaurav10610/webtoolseasy/issues"
   },
   "keywords": [
-    "web tools",
-    "online tools",
+    "webcodecs",
+    "video-compressor",
+    "whisper-ai",
+    "webrtc",
+    "p2p-file-sharing",
+    "aes-256-gcm",
+    "zero-knowledge",
+    "obs-studio",
+    "opfs",
+    "browser-tools",
     "privacy-first",
-    "json formatter",
-    "pdf tools",
-    "image tools",
-    "seo tools",
     "nextjs",
     "typescript"
   ],

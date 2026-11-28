@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Architecture: WebCodecs, WebRTC Durable Objects, OPFS &amp; AES-256-GCM — WebToolsEasy</title>
+  <meta name="description" content="Technical architecture of WebToolsEasy: client-side WebCodecs encoding with mediabunny, offline Whisper ONNX inference, zero-knowledge .wte AES-256-GCM encryption, WebRTC signaling on Cloudflare Durable Objects, and RSC-safe CDN edge caching.">
+  <link rel="canonical" href="https://gaurav10610.github.io/webtoolseasy/architecture.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="WebToolsEasy System Architecture — Local Compute + Serverless P2P Signaling">
+  <meta property="og:description" content="Deep dive into zero-upload media engineering, WebCrypto .wte encryption, Durable Object WebSocket hibernation, and Cloudflare Smart Tiered Cache rules.">
+  <meta property="og:url" content="https://gaurav10610.github.io/webtoolseasy/architecture.html">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "WebToolsEasy Architecture: WebCodecs, WebRTC Durable Objects, OPFS & AES-256-GCM",
+    "description": "How WebToolsEasy delivers 151 statically routed pages, zero-upload media encoding, offline Whisper AI, and serverless WebRTC P2P signaling.",
+    "url": "https://gaurav10610.github.io/webtoolseasy/architecture.html",
+    "codeRepository": "https://github.com/gaurav10610/webtoolseasy",
+    "author": {
+      "@type": "Person",
+      "name": "Gaurav Kumar Yadav"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">WebToolsEasy Docs</a>
+      <nav aria-label="Primary documentation navigation">
+        <ul class="nav-list">
+          <li><a href="./index.html">Overview</a></li>
+          <li><a href="./media-presets.html">30 Media Presets</a></li>
+          <li><a href="./architecture.html" aria-current="page">Architecture</a></li>
+          <li><a href="./self-hosting.html">Self-Hosting</a></li>
+          <li><a href="https://github.com/gaurav10610/webtoolseasy">GitHub</a></li>
+          <li><a class="cta-pill" href="https://webtoolseasy.com/">Launch Live App</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">System Design &amp; Protocols</span>
+      <h1>Browser-First Architecture &amp; Zero-Knowledge Design</h1>
+      <p class="lead">
+        WebToolsEasy pushes compute and storage into the client device while restricting server infrastructure to lightweight static HTML/JS distribution and hibernating WebRTC signaling rooms.
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="diagram-heading">
+      <h2 id="diagram-heading">System Data Flow</h2>
+      <figure>
+        <figcaption>Figure 1: Separation between local browser compute/transport and static CDN / WebRTC signaling edge layers.</figcaption>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 820 270" width="820" height="270" role="img" aria-labelledby="arch-svg-title" style="max-width: 100%; height: auto; display: block;">
+            <title id="arch-svg-title">WebToolsEasy Browser Compute and Edge Signaling Architecture</title>
+            <rect x="15" y="20" width="360" height="225" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="35" y="50" fill="#38bdf8" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Peer Browser A (Zero-Upload Client)</text>
+            <text x="35" y="82" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">• WebCodecs / mediabunny (MP4/WebM)</text>
+            <text x="35" y="108" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">• ONNX Whisper Worker (WebGPU / WASM)</text>
+            <text x="35" y="134" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">• WebCrypto AES-256-GCM (.wte #k=)</text>
+            <text x="35" y="160" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">• WebRTC + OPFS Streaming Engine</text>
+            <text x="35" y="186" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">• Monaco + Pyodide + SQLite WASM</text>
+            <text x="35" y="220" fill="#94a3b8" font-size="11" font-family="system-ui, sans-serif">All media &amp; secret keys stay in client browser</text>
+
+            <rect x="445" y="20" width="360" height="105" rx="14" fill="#1e293b" stroke="#22c55e" stroke-width="2" />
+            <text x="465" y="48" fill="#4ade80" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Vercel SSG + Cloudflare CDN</text>
+            <text x="465" y="75" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">175 pre-rendered Next.js 16 routes</text>
+            <text x="465" y="99" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">RSC-safe Tiered Cache + HTML HIT</text>
+
+            <rect x="445" y="140" width="360" height="105" rx="14" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+            <text x="465" y="168" fill="#fbbf24" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Cloudflare Durable Object Signaling</text>
+            <text x="465" y="195" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">WebSocket Hibernation API ($0 idle)</text>
+            <text x="465" y="219" fill="#e2e8f0" font-size="12" font-family="ui-monospace, monospace">SDP / ICE relay + duplicate close 4000</text>
+
+            <line x1="375" y1="72" x2="445" y2="72" stroke="#4ade80" stroke-width="2" />
+            <line x1="375" y1="192" x2="445" y2="192" stroke="#fbbf24" stroke-width="2" />
+          </svg>
+        </div>
+      </figure>
+    </section>
+
+    <section class="section" aria-labelledby="pillars-heading">
+      <h2 id="pillars-heading">Core Subsystems</h2>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <h3>Media Engine &amp; Bitrate Planner</h3>
+            <p>Calculates target audio/video kbps from exact MB ceilings after subtracting a 6% muxer safety reserve, scaling resolution gracefully when needed so exports pass GitHub, Discord, and Gmail MIME limits on the first try.</p>
+          </div>
+          <div class="card-meta">
+            <code>src/lib/media-studio/bitrate.ts</code>
+            <a href="https://webtoolseasy.com/studio">Try Studio</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>Zero-Knowledge .wte Vault</h3>
+            <p>Encrypts files in configurable chunks using random 256-bit keys with WebCrypto <code>AES-256-GCM</code>, storing keys solely inside URL <code>#k=</code> fragments which browsers never transmit in HTTP requests.</p>
+          </div>
+          <div class="card-meta">
+            <code>src/lib/share/</code>
+            <a href="https://webtoolseasy.com/s">Try Decryptor</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>Resilient P2P Protocols</h3>
+            <p>Each app (DropStream, BeamSuite, CodePair) tracks per-tab IDs via <code>P2PPersistence</code>, deduplicates WebSocket reconnects with custom close code <code>4000</code>, and queues sequential chunked OPFS writes.</p>
+          </div>
+          <div class="card-meta">
+            <code>src/lib/p2p/p2pState.ts</code>
+            <a href="https://webtoolseasy.com/drop">Open DropStream</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h3>RSC-Safe Edge Caching</h3>
+            <p>Cloudflare Cache Rules serve static HTML/XML with <code>cf-cache-status: HIT</code> while excluding Next.js App Router RSC payload fetches (<code>RSC: 1</code> header or <code>?_rsc=</code>) to prevent payload/HTML cache collisions.</p>
+          </div>
+          <div class="card-meta">
+            <code>scripts/purge-cloudflare-cache.ts</code>
+            <a href="./self-hosting.html">Cache Setup</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><strong>WebToolsEasy Docs</strong> · <a href="./index.html">Back to Overview</a></div>
+      <div><a href="https://webtoolseasy.com/">webtoolseasy.com</a> · <a href="https://github.com/gaurav10610/webtoolseasy">GitHub Source</a></div>
+    </div>
+  </footer>
+</body>
+</html>
