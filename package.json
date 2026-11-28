@@ -33,6 +33,8 @@
     "generate:screenshots": "tsx scripts/generate-screenshots.ts",
     "index:urls": "tsx scripts/index-urls.ts",
     "index:urls:all": "INDEX_ALL_URLS=true tsx scripts/index-urls.ts",
+    "cf:purge": "tsx scripts/purge-cloudflare-cache.ts",
+    "verify:deployment": "tsx scripts/verify-deployment-live.ts",
     "bot": "tsx scripts/screenshot-generator-bot.ts"
   },
   "dependencies": {
