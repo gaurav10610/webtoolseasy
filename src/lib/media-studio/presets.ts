@@ -48,10 +48,10 @@ export const PLATFORM_SIZE_PRESETS: PlatformSizePreset[] = [
   },
   {
     id: "slack",
-    label: "Slack / Teams (48 MB)",
-    shortLabel: "Slack 48 MB",
+    label: "50 MB Upload / Nitro Basic & LMS (48 MB)",
+    shortLabel: "50 MB Cap (48 MB)",
     targetMb: 48,
-    limitNote: "Crisp 1080p clip under standard workspace & Nitro Basic 50 MB caps",
+    limitNote: "Under 50 MB limits (Discord Nitro Basic, Canvas LMS & portals; Slack allows 1 GB/file)",
     badge: "50 MB Cap",
   },
 ];
@@ -292,10 +292,10 @@ export const MEDIA_SEO_PRESETS: MediaSeoPreset[] = [
   },
   {
     slug: "compress-video-for-slack",
-    title: "Compress Video for Slack & Teams Under 50 MB Free (No Upload)",
-    h1: "Compress Video for Slack & Teams Under 50 MB",
+    title: "Compress Video for Slack & 50 MB Workspaces Free (No Upload)",
+    h1: "Compress Video for Slack & 50 MB Portals",
     subtitle:
-      "Shrink product demos and confidential bug recordings to 48 MB offline without exposing internal company footage to 3rd-party cloud converters.",
+      "Shrink product demos and confidential bug recordings to 48 MB offline for fast playback and 50 MB portal caps (note: Slack itself allows up to 1 GB per file across plans).",
     metaDescription:
       "Compress confidential engineering demos and QA videos under 50 MB for Slack privately in-browser. WebCodecs speed, zero upload.",
     keywords: [

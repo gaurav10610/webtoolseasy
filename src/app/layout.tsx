@@ -8,11 +8,11 @@ import { AppThemeProvider } from "@/components/AppThemeProvider";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.HOSTNAME!),
   title: {
-    default: "WebToolsEasy - Free Privacy-First Online Tools",
+    default: "WebToolsEasy — Zero-Upload Browser Media Studio & Dev Lab",
     template: "%s | WebToolsEasy",
   },
   description:
-    "Use 100+ free online JSON, PDF, image, text, video, and SEO tools that run in your browser with no upload, no signup, and privacy-first processing.",
+    "Open-source, zero-upload browser Media Studio (WebCodecs video compression, PII redaction, offline Whisper AI captions), WebRTC P2P suites, JWT/JWKS debugger, DuckDB-WASM SQL lab, and client-side utilities.",
   alternates: {
     canonical: process.env.HOSTNAME!,
   },
@@ -72,6 +72,12 @@ export default function RootLayout({
                 </Script>
               </>
             )}
+
+          {process.env.NODE_ENV === "production" && (
+            <Script id="microsoft-clarity" strategy="afterInteractive">
+              {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${process.env.CLARITY_PROJECT_ID || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "100qdvyc0uq"}");`}
+            </Script>
+          )}
 
           <div className="min-h-screen overflow-x-clip">
             <HeaderAppBar />

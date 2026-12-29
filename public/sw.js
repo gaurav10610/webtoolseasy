@@ -1,4 +1,4 @@
-const CACHE_NAME = "webtoolseasy-v2";
+const CACHE_NAME = "webtoolseasy-v3";
 const CACHED_PRESETS = [
   "/vendor/sql/sql-wasm.wasm",
   "/pdf.worker.min.mjs",
@@ -37,11 +37,19 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Never cache HTML pages, APIs, or zero-knowledge decryption pages
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/s" ||
+    url.pathname.startsWith("/s/")
+  ) {
+    return;
+  }
+
   const isCacheCandidate =
-    url.origin === self.location.origin &&
-    (CACHED_PRESETS.includes(url.pathname) ||
-      url.pathname.startsWith("/icons/") ||
-      url.pathname.startsWith("/_next/static/"));
+    CACHED_PRESETS.includes(url.pathname) || url.pathname.startsWith("/icons/");
 
   if (!isCacheCandidate) return;
 

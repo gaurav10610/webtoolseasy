@@ -114,6 +114,7 @@ export function generateOrganizationSchema() {
     description:
       "Free online tools and utilities for developers, designers, and content creators. No registration required.",
     sameAs: [
+      "https://github.com/gaurav10610/webtoolseasy",
       "https://twitter.com/webtoolseasy",
       "https://www.linkedin.com/company/webtoolseasy/",
       "https://www.facebook.com/people/Webtoolseasy/100088911459047/",
@@ -137,14 +138,6 @@ export function generateWebsiteSchema() {
     publisher: {
       "@type": "Organization",
       name: "WebToolsEasy",
-    },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${process.env.HOSTNAME}/?search={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
     },
   };
 }

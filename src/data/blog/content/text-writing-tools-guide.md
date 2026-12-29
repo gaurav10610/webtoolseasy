@@ -125,7 +125,7 @@ flowchart LR
 - ✅ Check for plagiarism
 - ✅ Verify translations
 
-[Use Text Compare →](https://webtoolseasy.com/tools/text-compare)
+[Use Diff Checker →](https://webtoolseasy.com/tools/diff-checker)
 
 ### Diff Checker
 
@@ -414,7 +414,7 @@ flowchart TD
 | ------------------- | ------------------------ | ---------------------------------------------------------------- |
 | **Word Counter**    | Count words, chars, time | [Use Tool](https://webtoolseasy.com/tools/word-counter)          |
 | **Case Converter**  | Change text case         | [Use Tool](https://webtoolseasy.com/tools/case-converter)        |
-| **Text Compare**    | Compare two texts        | [Use Tool](https://webtoolseasy.com/tools/text-compare)          |
+| **Diff Checker**    | Compare two texts        | [Use Tool](https://webtoolseasy.com/tools/diff-checker)           |
 | **Diff Checker**    | Detailed diff analysis   | [Use Tool](https://webtoolseasy.com/tools/diff-checker)          |
 | **Lorem Ipsum**     | Generate placeholder     | [Use Tool](https://webtoolseasy.com/tools/lorem-ipsum-generator) |
 | **Text Summarizer** | Summarize content        | [Use Tool](https://webtoolseasy.com/tools/text-summarizer)       |
@@ -442,7 +442,7 @@ Quality writing tools shouldn't cost money or compromise your privacy. WebToolsE
 
 **Essential:** [Word Counter](https://webtoolseasy.com/tools/word-counter) | [Case Converter](https://webtoolseasy.com/tools/case-converter) | [Lorem Ipsum](https://webtoolseasy.com/tools/lorem-ipsum-generator)
 
-**Compare:** [Text Compare](https://webtoolseasy.com/tools/text-compare) | [Diff Checker](https://webtoolseasy.com/tools/diff-checker)
+**Compare:** [Diff Checker](https://webtoolseasy.com/tools/diff-checker)
 
 **Markdown:** [Markdown Editor](https://webtoolseasy.com/tools/markdown-editor) | [MD to HTML](https://webtoolseasy.com/tools/markdown-to-html-converter) | [HTML to MD](https://webtoolseasy.com/tools/html-to-markdown)
 

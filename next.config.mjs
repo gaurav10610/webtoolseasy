@@ -2,7 +2,16 @@
 const nextConfig = {
   compress: true,
   poweredByHeader: false,
-  serverExternalPackages: ["@huggingface/transformers", "sharp", "onnxruntime-node"],
+  images: {
+    formats: ["image/webp"],
+    minimumCacheTTL: 2678400,
+  },
+  serverExternalPackages: [
+    "@huggingface/transformers",
+    "sharp",
+    "onnxruntime-node",
+    "pg",
+  ],
   async headers() {
     return [
       {
@@ -30,6 +39,55 @@ const nextConfig = {
           {
             key: "Cache-Control",
             value: "private, no-store",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+        ],
+      },
+      {
+        // Strict security headers for zero-knowledge #k= decryption landing page
+        source: "/s",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "no-referrer",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
+        // Scoped Cross-Origin Isolation for multi-threaded DuckDB-WASM
+        // using credentialless so third-party analytics scripts keep working
+        source: "/tools/sql-practice-editor",
+        headers: [
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin",
+          },
+          {
+            key: "Cross-Origin-Embedder-Policy",
+            value: "credentialless",
           },
         ],
       },
@@ -137,7 +195,7 @@ const nextConfig = {
         destination: "/tools/base64-encode",
         permanent: true,
       },
-      // Prune thin, non-indexed calculators to eliminate Google HCU domain penalty
+      // Prune thin, non-indexed calculators
       {
         source: "/tools/tip-calculator",
         destination: "/tools/category/calculators",
@@ -176,12 +234,7 @@ const nextConfig = {
         destination: "/tools/loan-emi-calculator",
         permanent: true,
       },
-      // Consolidate text-editor to Markdown Editor
-      {
-        source: "/tools/text-editor",
-        destination: "/tools/markdown-editor",
-        permanent: true,
-      },
+      // Note: /tools/text-editor is intentionally restored (page-1 Bing earner)
     ];
   },
   webpack(config) {

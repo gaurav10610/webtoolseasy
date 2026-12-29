@@ -164,7 +164,7 @@ All PDF processing happens locally:
 | [Word Counter](https://webtoolseasy.com/tools/word-counter)                   | ✅            | ✅        |
 | [Case Converter](https://webtoolseasy.com/tools/case-converter)               | ✅            | ✅        |
 | [Lorem Ipsum Generator](https://webtoolseasy.com/tools/lorem-ipsum-generator) | ✅            | ✅        |
-| [Text Compare](https://webtoolseasy.com/tools/text-compare)                   | ✅            | ✅        |
+| [Diff Checker](https://webtoolseasy.com/tools/diff-checker)                   | ✅            | ✅        |
 
 ## Benefits of Offline-First Tools
 

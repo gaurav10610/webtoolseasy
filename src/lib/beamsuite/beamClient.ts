@@ -1,20 +1,14 @@
 import { BeamControlMessage, BeamPeerMetadata, BeamRole, BeamStatus, StreamQuality } from "./types";
 import { SignalingMessage } from "../dropstream/types";
 import { P2PPersistence } from "@/lib/p2p/p2pState";
+import { fetchIceServers, getEnvIceServers } from "@/lib/p2p/iceServers";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 const DEFAULT_SIGNALING_URL =
   process.env.NEXT_PUBLIC_SIGNALING_URL || "wss://webtoolseasy-signaling.gaurav10610.workers.dev";
 
 const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" },
-    { urls: "stun:stun3.l.google.com:19302" },
-    { urls: "stun:stun4.l.google.com:19302" },
-    { urls: "stun:stun.cloudflare.com:3478" },
-    { urls: "stun:stun.services.mozilla.com" },
-  ],
+  iceServers: getEnvIceServers(),
   iceCandidatePoolSize: 10,
 };
 
@@ -483,7 +477,11 @@ export class BeamClient {
     this.cleanupPeerConnection();
     this.isSettingRemoteDescription = false;
 
-    this.pc = new RTCPeerConnection(RTC_CONFIG);
+    const iceServers = await fetchIceServers();
+    this.pc = new RTCPeerConnection({
+      ...RTC_CONFIG,
+      iceServers,
+    });
 
     this.pc.onicecandidate = (event) => {
       if (event.candidate) {
@@ -502,6 +500,7 @@ export class BeamClient {
           this.setStatus("reconnecting");
         }
       } else if (this.pc.iceConnectionState === "failed") {
+        trackEvent("p2p_fail", { app: "beam", stage: "ice" });
         console.warn("[BeamSuite WebRTC] ICE connection failed, attempting ICE restart...");
         try {
           this.pc.restartIce();

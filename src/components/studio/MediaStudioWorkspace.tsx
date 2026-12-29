@@ -46,6 +46,9 @@ import {
   type CloudShareResult,
   type ShareCapabilities,
 } from "@/lib/share/cryptoShare";
+import { trackEvent } from "@/lib/analytics/trackEvent";
+import { QualityProofCard } from "./QualityProofCard";
+import { StudioEnhancePanel } from "./StudioEnhancePanel";
 
 interface MediaStudioWorkspaceProps {
   preset?: MediaSeoPreset;
@@ -366,6 +369,11 @@ export default function MediaStudioWorkspace({
     try {
       const activeMode =
         modeOverride ?? (activeTab === "trim" ? "trim-remux" : compressMode);
+      trackEvent("studio_compress_start", {
+        mode: activeMode,
+        format: outputVideoFormat,
+        platform: selectedPlatformId,
+      });
       const res = await processVideoWithMediabunny({
         file: sourceFile,
         probed,
@@ -398,10 +406,19 @@ export default function MediaStudioWorkspace({
         return outUrl;
       });
       setVideoResult(res);
+      trackEvent("studio_compress_ok", {
+        mode: activeMode,
+        format: res.extension,
+        streamCopy: res.usedStreamCopy,
+        elapsedSec: Math.round(res.elapsedMs / 1000),
+      });
       announce(
         `Export ready: ${res.filename} (${formatBytesCompact(res.sizeBytes)}).`,
       );
     } catch (err) {
+      trackEvent("studio_compress_err", {
+        mode: modeOverride ?? activeTab,
+      });
       setProcessError(
         err instanceof Error ? err.message : "Video export failed.",
       );
@@ -501,6 +518,11 @@ export default function MediaStudioWorkspace({
       setWhisperStatus(
         `Transcribed locally via ${res.deviceUsed.toUpperCase()} in ${(res.elapsedMs / 1000).toFixed(1)}s`,
       );
+      trackEvent("whisper_ok", {
+        device: res.deviceUsed,
+        model: whisperModel,
+        segments: shiftedSegments.length,
+      });
       announce(
         `Whisper transcript ready (${shiftedSegments.length} segments).`,
       );
@@ -2012,6 +2034,35 @@ export default function MediaStudioWorkspace({
                         </a>
                       </div>
                     </div>
+
+                    <QualityProofCard
+                      originalBytes={probed.fileSizeBytes}
+                      outputBytes={videoResult.sizeBytes}
+                      width={videoResult.width}
+                      height={videoResult.height}
+                      elapsedMs={videoResult.elapsedMs}
+                      targetMb={compressMode === "target-size" ? targetMb : undefined}
+                      codecLabel={
+                        videoResult.usedStreamCopy
+                          ? "Lossless Stream-Copy"
+                          : `WebCodecs ${videoResult.extension.toUpperCase()}`
+                      }
+                    />
+
+                    {sourceUrl && (
+                      <details className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/60">
+                        <summary className="cursor-pointer text-xs font-bold text-slate-900 dark:text-white">
+                          Add PII Blur / Pixelate Masks or Burn-In Whisper Captions ({whisperSegments.length} cues ready)
+                        </summary>
+                        <div className="mt-3">
+                          <StudioEnhancePanel
+                            sourceUrl={sourceUrl}
+                            sourceName={sourceFile?.name || "video.mp4"}
+                            segments={whisperSegments}
+                          />
+                        </div>
+                      </details>
+                    )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/70 pt-3 dark:border-emerald-900/40">
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">

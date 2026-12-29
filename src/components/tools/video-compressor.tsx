@@ -25,13 +25,13 @@ export default function VideoCompressor({
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs dark:border-blue-900/50 dark:bg-blue-950/30">
         <span className="font-medium text-blue-900 dark:text-blue-200">
-          Powered by the new hardware-accelerated WebCodecs Media Studio engine (Discord 9.5 MB, WhatsApp 15.5 MB, Gmail 24 MB &amp; custom targets).
+          Powered by the hardware-accelerated WebCodecs Media Studio engine (Discord 19 MB, GitHub 9.5 MB, WhatsApp 15.5 MB, Gmail 18 MB MIME-safe &amp; custom targets).
         </span>
         <Link
           href="/media"
           className="font-bold text-blue-700 hover:underline dark:text-blue-300"
         >
-          Browse 28 Specialized Presets &rarr;
+          Browse 30 Specialized Presets &rarr;
         </Link>
       </div>
       <MediaStudioApp defaultTab="compress" />

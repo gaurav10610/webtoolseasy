@@ -11,7 +11,20 @@ bindings = [
 tag = "v1"
 new_sqlite_classes = ["SignalingRoom"]
 
-# Optional Zero-Knowledge Encrypted Cloud Vault (uncomment after enabling R2 in Cloudflare Dashboard):
+[vars]
+ALLOWED_ORIGINS = "https://webtoolseasy.com,https://www.webtoolseasy.com"
+MAX_CLOUD_MB = "100"
+MAX_BURN_MB = "50"
+GLOBAL_BUCKET_CAP_GB = "8"
+
+# Optional secrets (set via `wrangler secret put <NAME>`):
+# - TURN_KEY_ID / TURN_API_TOKEN (Cloudflare Realtime TURN — 1 TB/mo free egress)
+# - TURNSTILE_SECRET_KEY (Cloudflare Turnstile anti-abuse check on POST /share)
+# - ADMIN_TAKEDOWN_TOKEN (Bearer token for abuse/DMCA DELETE /share/:id)
+
+# Optional Zero-Knowledge Encrypted Cloud Vault:
+# BEFORE uncommenting, create a 72-hour Object Lifecycle Expiration rule on prefix `shares/`
+# in Cloudflare Dashboard -> R2 -> webtoolseasy-shares -> Settings -> Object Lifecycle Rules.
 # [[r2_buckets]]
 # binding = "SHARE_BUCKET"
 # bucket_name = "webtoolseasy-shares"

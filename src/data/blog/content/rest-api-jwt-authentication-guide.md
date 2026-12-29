@@ -569,7 +569,7 @@ Speed up your REST API development with these free tools:
 - **[SQL Formatter](https://webtoolseasy.com/tools/sql-formatter)** - Format database queries
 - **[Regex Tester](https://webtoolseasy.com/tools/regex-tester)** - Test validation patterns
 - **[JSON to YAML](https://webtoolseasy.com/tools/json-to-yaml)** - Convert config files
-- **[Text Compare](https://webtoolseasy.com/tools/text-compare)** - Compare API responses
+- **[Diff Checker](https://webtoolseasy.com/tools/diff-checker)** - Compare API responses
 - **[Unix Timestamp Converter](https://webtoolseasy.com/tools/unix-timestamp-converter)** - Work with token expiration times
 
 ## Conclusion

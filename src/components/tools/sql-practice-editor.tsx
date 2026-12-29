@@ -42,6 +42,8 @@ import { useEditorConfig } from "@/hooks/useEditorConfig";
 import { ToolLayout } from "../common/ToolLayout";
 import { ToolControls, createCommonButtons } from "../common/ToolControls";
 import { SingleCodeEditorWithHeaderV2 } from "../codeEditors";
+import { LocalDataWorkbench } from "../tools-panels/LocalDataWorkbench";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 // Sample data for the database
 const sampleTables = {
@@ -225,7 +227,7 @@ export default function SqlPracticeEditor({
         setIsLoading(true);
 
         const SQL = await initSqlJs({
-          locateFile: () => "/vendor/sql/sql-wasm.wasm",
+          locateFile: () => "/vendor/sql/sql-wasm.wasm?v=1.17.0",
         });
 
         // Create database and populate with sample data
@@ -296,6 +298,7 @@ export default function SqlPracticeEditor({
 
       setQueryResult(result);
       setExecutionTime(endTime - startTime);
+      trackEvent("sql_executed", { engine: "sqlite-wasm" });
 
       if (result.length === 0) {
         setError("Query executed successfully but returned no results.");
@@ -819,8 +822,88 @@ export default function SqlPracticeEditor({
         </Typography>
       </Box>
 
+      <LocalDataWorkbench
+        onLoadCsvTable={(tableName, csvText, sampleSql) => {
+          if (!database) return;
+          try {
+            const lines = csvText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean);
+            if (lines.length < 2) {
+              setError("CSV needs a header row and at least one data row.");
+              return;
+            }
+            const parseCsvLine = (line: string): string[] => {
+              const out: string[] = [];
+              let cur = "";
+              let inQuotes = false;
+              for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                  if (inQuotes && line[i + 1] === '"') {
+                    cur += '"';
+                    i++;
+                  } else {
+                    inQuotes = !inQuotes;
+                  }
+                } else if (ch === "," && !inQuotes) {
+                  out.push(cur.trim());
+                  cur = "";
+                } else {
+                  cur += ch;
+                }
+              }
+              out.push(cur.trim());
+              return out;
+            };
+            const cols = parseCsvLine(lines[0]).map(
+              (c, idx) =>
+                c.replace(/[^a-zA-Z0-9_]/g, "_").replace(/^(\d)/, "c_$1") ||
+                `col_${idx}`,
+            );
+            const safeTable = tableName.replace(/[^a-zA-Z0-9_]/g, "_") || "imported_data";
+            database.run(`DROP TABLE IF EXISTS ${safeTable};`);
+            database.run(
+              `CREATE TABLE ${safeTable} (${cols.map((c) => `"${c}"`).join(", ")});`,
+            );
+            const placeholders = cols.map(() => "?").join(", ");
+            const stmt = database.prepare(
+              `INSERT INTO ${safeTable} VALUES (${placeholders});`,
+            );
+            for (let r = 1; r < lines.length; r++) {
+              const vals = parseCsvLine(lines[r]);
+              const normalized = cols.map((_, idx) => {
+                const raw = vals[idx] ?? "";
+                const num = Number(raw);
+                return raw !== "" && Number.isFinite(num) && /^-?\d+(\.\d+)?$/.test(raw)
+                  ? num
+                  : raw;
+              });
+              stmt.run(normalized);
+            }
+            stmt.free();
+            const q = sampleSql || `SELECT * FROM ${safeTable} LIMIT 25;`;
+            setQueryTabs((prev) =>
+              prev.map((tab) =>
+                tab.id === activeTabId ? { ...tab, query: q } : tab,
+              ),
+            );
+            setQueryResult(database.exec(q));
+            setError(null);
+            trackEvent("sql_executed", { engine: "sqlite-wasm-import" });
+          } catch (err) {
+            setError(
+              err instanceof Error
+                ? `Could not import table: ${err.message}`
+                : "Could not import CSV table.",
+            );
+          }
+        }}
+      />
+
       <Box mb={2}>
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-900">
           {queryTabs.map((tab) => (
             <button
               key={tab.id}

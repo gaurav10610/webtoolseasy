@@ -90,7 +90,7 @@ flowchart LR
 - Insurance estimates
 - Total cost of ownership
 
-[Use Mortgage Calculator →](https://webtoolseasy.com/tools/mortgage-calculator)
+[Use Loan & Mortgage EMI Calculator →](https://webtoolseasy.com/tools/loan-emi-calculator)
 
 ### Compound Interest Calculator
 
@@ -218,7 +218,7 @@ flowchart LR
     style B fill:#e3f2fd
 ```
 
-[Use Tip Calculator →](https://webtoolseasy.com/tools/tip-calculator)
+[Browse Calculator Tools →](https://webtoolseasy.com/tools/category/calculators)
 
 ### Salary Calculator
 
@@ -258,7 +258,7 @@ flowchart LR
 - Simplification
 - Decimal conversion
 
-[Use Fraction Calculator →](https://webtoolseasy.com/tools/fraction-calculator)
+[Browse Math & Calculator Tools →](https://webtoolseasy.com/tools/category/calculators)
 
 ### GPA Calculator
 
@@ -307,7 +307,7 @@ flowchart LR
 | 25 - 29.9 | Overweight |
 | ≥ 30 | Obese |
 
-[Use BMI Calculator →](https://webtoolseasy.com/tools/bmi-calculator)
+[Browse Health & Everyday Calculators →](https://webtoolseasy.com/tools/category/calculators)
 
 ### Calorie Calculator
 
@@ -326,7 +326,7 @@ flowchart TD
     style B fill:#e3f2fd
 ```
 
-[Use Calorie Calculator →](https://webtoolseasy.com/tools/calorie-calculator)
+[Browse Everyday Calculators →](https://webtoolseasy.com/tools/category/calculators)
 
 ### Age Calculator
 
@@ -486,7 +486,7 @@ flowchart LR
 | Tool                      | Purpose              | Link                                                                    |
 | ------------------------- | -------------------- | ----------------------------------------------------------------------- |
 | **EMI Calculator**        | Loan payments        | [Use Tool](https://webtoolseasy.com/tools/loan-emi-calculator)          |
-| **Mortgage Calculator**   | Home loan payments   | [Use Tool](https://webtoolseasy.com/tools/mortgage-calculator)          |
+| **Mortgage Calculator**   | Home loan payments   | [Use Tool](https://webtoolseasy.com/tools/loan-emi-calculator)         |
 | **Compound Interest**     | Investment growth    | [Use Tool](https://webtoolseasy.com/tools/compound-interest-calculator) |
 | **SIP Calculator**        | SIP returns          | [Use Tool](https://webtoolseasy.com/tools/sip-calculator)               |
 | **Retirement Calculator** | Retirement planning  | [Use Tool](https://webtoolseasy.com/tools/retirement-calculator)        |
@@ -498,16 +498,16 @@ flowchart LR
 | ------------------------- | --------------- | ---------------------------------------------------------------- |
 | **Percentage Calculator** | Percentage math | [Use Tool](https://webtoolseasy.com/tools/percentage-calculator) |
 | **Discount Calculator**   | Sale prices     | [Use Tool](https://webtoolseasy.com/tools/discount-calculator)   |
-| **Tip Calculator**        | Tips & splits   | [Use Tool](https://webtoolseasy.com/tools/tip-calculator)        |
+| **Tip Calculator**        | Tips & splits   | [Calculators](https://webtoolseasy.com/tools/category/calculators) |
 | **Salary Calculator**     | Take-home pay   | [Use Tool](https://webtoolseasy.com/tools/salary-calculator)     |
 
 ### Health & Math
 
 | Tool                    | Purpose         | Link                                                           |
 | ----------------------- | --------------- | -------------------------------------------------------------- |
-| **BMI Calculator**      | Body mass index | [Use Tool](https://webtoolseasy.com/tools/bmi-calculator)      |
-| **Calorie Calculator**  | Daily calories  | [Use Tool](https://webtoolseasy.com/tools/calorie-calculator)  |
-| **Fraction Calculator** | Fraction math   | [Use Tool](https://webtoolseasy.com/tools/fraction-calculator) |
+| **BMI Calculator**      | Body mass index | [Calculators](https://webtoolseasy.com/tools/category/calculators) |
+| **Calorie Calculator**  | Daily calories  | [Calculators](https://webtoolseasy.com/tools/category/calculators) |
+| **Fraction Calculator** | Fraction math   | [Calculators](https://webtoolseasy.com/tools/category/calculators) |
 | **GPA Calculator**      | Grade average   | [Use Tool](https://webtoolseasy.com/tools/gpa-calculator)      |
 | **Age Calculator**      | Exact age       | [Use Tool](https://webtoolseasy.com/tools/age-calculator)      |
 
@@ -527,10 +527,10 @@ Financial and mathematical calculations involve personal information that should
 
 ### Quick Access
 
-**Financial:** [EMI](https://webtoolseasy.com/tools/loan-emi-calculator) | [Mortgage](https://webtoolseasy.com/tools/mortgage-calculator) | [Compound Interest](https://webtoolseasy.com/tools/compound-interest-calculator) | [SIP](https://webtoolseasy.com/tools/sip-calculator)
+**Financial:** [EMI & Mortgage](https://webtoolseasy.com/tools/loan-emi-calculator) | [Compound Interest](https://webtoolseasy.com/tools/compound-interest-calculator) | [SIP](https://webtoolseasy.com/tools/sip-calculator)
 
-**Everyday:** [Percentage](https://webtoolseasy.com/tools/percentage-calculator) | [Discount](https://webtoolseasy.com/tools/discount-calculator) | [Tip](https://webtoolseasy.com/tools/tip-calculator)
+**Everyday:** [Percentage](https://webtoolseasy.com/tools/percentage-calculator) | [Discount](https://webtoolseasy.com/tools/discount-calculator) | [All Calculators](https://webtoolseasy.com/tools/category/calculators)
 
-**Health:** [BMI](https://webtoolseasy.com/tools/bmi-calculator) | [Calorie](https://webtoolseasy.com/tools/calorie-calculator) | [Age](https://webtoolseasy.com/tools/age-calculator)
+**Other:** [Age](https://webtoolseasy.com/tools/age-calculator) | [GPA](https://webtoolseasy.com/tools/gpa-calculator)
 
 **Converters:** [Unit](https://webtoolseasy.com/tools/unit-converter) | [Currency](https://webtoolseasy.com/tools/currency-converter) | [Timezone](https://webtoolseasy.com/tools/timezone-converter)
