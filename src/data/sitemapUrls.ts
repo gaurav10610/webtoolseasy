@@ -25,67 +25,102 @@ const REDIRECTED_TOOL_SLUGS = new Set([
   "text-compare",
   "html-to-markdown",
   "mortgage-calculator",
-  "text-editor",
 ]);
 
-export function getAllSitemapEntries(): MetadataRoute.Sitemap {
-  const now = new Date();
+// Stable last-modified dates so crawlers trust <lastmod> signals instead of
+// seeing every URL reset to the build timestamp on every deploy.
+const STUDIO_LASTMOD = new Date("2026-12-29T00:00:00.000Z");
+const LEGAL_LASTMOD = new Date("2026-12-29T00:00:00.000Z");
+const SUITE_LASTMOD = new Date("2026-11-28T00:00:00.000Z");
+const TOOLS_LASTMOD = new Date("2026-10-21T00:00:00.000Z");
+const BLOG_LASTMOD = new Date("2026-09-19T00:00:00.000Z");
 
+export function getAllSitemapEntries(): MetadataRoute.Sitemap {
   const flagshipEntries: MetadataRoute.Sitemap = [
     {
       url: `${HOSTNAME}/`,
-      lastModified: now,
-      changeFrequency: "daily",
+      lastModified: STUDIO_LASTMOD,
+      changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: `${HOSTNAME}/media`,
-      lastModified: now,
+      lastModified: STUDIO_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.95,
     },
     {
       url: `${HOSTNAME}/studio`,
-      lastModified: now,
+      lastModified: STUDIO_LASTMOD,
       changeFrequency: "weekly",
-      priority: 0.95,
+      priority: 0.9,
     },
     {
       url: `${HOSTNAME}/drop`,
-      lastModified: now,
+      lastModified: SUITE_LASTMOD,
       changeFrequency: "weekly",
-      priority: 0.95,
+      priority: 0.9,
     },
     {
       url: `${HOSTNAME}/beam`,
-      lastModified: now,
+      lastModified: SUITE_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${HOSTNAME}/codepair`,
-      lastModified: now,
+      lastModified: SUITE_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${HOSTNAME}/tools`,
-      lastModified: now,
+      lastModified: TOOLS_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${HOSTNAME}/blog`,
-      lastModified: now,
+      lastModified: BLOG_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.85,
+    },
+    {
+      url: `${HOSTNAME}/about`,
+      lastModified: LEGAL_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${HOSTNAME}/contact`,
+      lastModified: LEGAL_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${HOSTNAME}/privacy`,
+      lastModified: LEGAL_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${HOSTNAME}/terms`,
+      lastModified: LEGAL_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${HOSTNAME}/abuse`,
+      lastModified: LEGAL_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.4,
     },
   ];
 
   const mediaPresetEntries: MetadataRoute.Sitemap = MEDIA_SEO_PRESETS.map(
     (preset) => ({
       url: `${HOSTNAME}/media/${preset.slug}`,
-      lastModified: now,
+      lastModified: STUDIO_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.9,
     }),
@@ -94,7 +129,7 @@ export function getAllSitemapEntries(): MetadataRoute.Sitemap {
   const categoryEntries: MetadataRoute.Sitemap = getAllCategorySlugs().map(
     (slug) => ({
       url: `${HOSTNAME}/tools/category/${slug}`,
-      lastModified: now,
+      lastModified: TOOLS_LASTMOD,
       changeFrequency: "weekly",
       priority: 0.85,
     }),
@@ -109,7 +144,7 @@ export function getAllSitemapEntries(): MetadataRoute.Sitemap {
       .filter((slug) => !REDIRECTED_TOOL_SLUGS.has(slug))
       .map((slug) => ({
         url: `${HOSTNAME}/tools/${slug}`,
-        lastModified: now,
+        lastModified: TOOLS_LASTMOD,
         changeFrequency: "monthly",
         priority: 0.8,
       }));
@@ -124,7 +159,7 @@ export function getAllSitemapEntries(): MetadataRoute.Sitemap {
       .filter((file) => file.endsWith(".ts"))
       .map((file) => ({
         url: `${HOSTNAME}/blog/${file.replace(".ts", "")}`,
-        lastModified: now,
+        lastModified: BLOG_LASTMOD,
         changeFrequency: "monthly",
         priority: 0.8,
       }));

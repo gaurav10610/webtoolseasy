@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import ErrorIcon from "@mui/icons-material/Error";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { JwtVerifyInspector } from "../tools-panels/JwtVerifyInspector";
 
 export default function JwtDecoder({
   hostname,
@@ -205,6 +206,12 @@ export default function JwtDecoder({
           }
         />
       </div>
+
+      {/* Local JWK / HMAC Signature Verification & OIDC Claim Explainer */}
+      <JwtVerifyInspector
+        token={toolState.code}
+        decodedPayloadJson={decodedJwtToken}
+      />
 
       {/* JWT Sign / Encode */}
       <Card className="mb-6 w-full">

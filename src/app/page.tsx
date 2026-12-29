@@ -60,7 +60,7 @@ const HOME_FAQS = [
   {
     question: "How accurate is Target-Size compression for GitHub, Discord, WhatsApp, and Gmail?",
     answer:
-      "You pick the destination cap (GitHub PR 9.5 MB under the 10 MB limit, WhatsApp HD 15.5 MB, Gmail MIME-safe 18 MB accounting for ~35% Base64 expansion under 25 MB, Discord Free 19 MB under the 20 MB cap, Slack 48 MB, or custom MB) and the planner reserves 6% container overhead before computing bitrates.",
+      "You pick the destination cap (GitHub PR 9.5 MB under the 10 MB limit, WhatsApp HD 15.5 MB, Gmail & Outlook MIME-safe 18 MB accounting for ~35% Base64 expansion under 25 MB, Discord Free 19 MB under the 20 MB cap, 50 MB generic/Nitro Basic 48 MB, or custom MB) and the planner reserves 6% container overhead before computing bitrates.",
   },
   {
     question: "Does Whisper transcription work without an OpenAI API key?",
@@ -92,7 +92,7 @@ export default function HomePage() {
         "zero knowledge file share",
       ],
       features: [
-        "Target-Size Video Compression (GitHub 9.5 MB, WhatsApp HD 15.5 MB, Gmail MIME 18 MB, Discord Free 19 MB, Slack 48 MB)",
+        "Target-Size Video Compression (GitHub 9.5 MB, WhatsApp HD 15.5 MB, Gmail/Outlook MIME 18 MB, Discord Free 19 MB, 50 MB Cap 48 MB)",
         "Fast Packet Stream-Copy Video Trimming & 9:16 Social Cropping",
         "Audio Extraction (MP3, 16-bit WAV, M4A, Opus)",
         "In-Browser AI Whisper Transcription (.SRT, .VTT, .TXT)",
@@ -113,9 +113,9 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pt-6">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
+              <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700 sm:rounded-full sm:text-xs dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
                 <span>100% Client-Side</span>
-                <span aria-hidden="true">&bull;</span>
+                <span className="hidden sm:inline" aria-hidden="true">&bull;</span>
                 <span>WebCodecs + Local AI Whisper + WebRTC P2P</span>
               </div>
               <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">

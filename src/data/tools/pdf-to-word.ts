@@ -7,7 +7,7 @@ import { createToolStructuredData } from "@/util/structuredDataUtils";
 const navigationUrl = "/tools/pdf-to-word";
 const pageTitle = "PDF to Word Converter Online Free - Convert PDF to DOCX";
 const pageDescription =
-  "Convert PDF files to editable Word documents online for free. Browser-based PDF to Word converter preserves formatting and layout. No registration or upload to servers required.";
+  "Convert text-based PDF files to genuine editable Microsoft Word (.docx) documents 100% locally in your browser with zero uploads and optional .txt export.";
 const keywords =
   "pdf to word,pdf to word converter,convert pdf to word,pdf to docx,pdf to word online free,pdf to word converter online,convert pdf to doc,pdf to editable word,pdf to word free,online pdf to word converter free,pdf to word converter without email";
 
@@ -76,7 +76,7 @@ export const componentConfig: ApplicationConfig = {
       {
         question: "Is the conversion quality good?",
         answer:
-          "Yes, our converter preserves text, formatting, tables, and images from your original PDF document in the Word output.",
+          "Yes — for text-based PDFs (reports, contracts, resumes, articles), it extracts selectable text line by line and generates a genuine OpenXML .docx file. Complex multi-column layouts, embedded images, or scanned image-only PDFs may need manual adjustment or OCR.",
       },
       {
         question: "Is this PDF to Word converter free?",
@@ -91,7 +91,7 @@ export const descriptionData: DescriptionBlock[] = [
   {
     heading: "What is PDF to Word Converter?",
     blockData: [
-      "Our PDF to Word converter is a powerful online tool that transforms your PDF documents into fully editable Microsoft Word files (DOCX format). Convert PDF files to Word documents while preserving text, formatting, tables, and images. All conversion happens securely in your browser with no file uploads to servers.",
+      "Our PDF to Word converter transforms text-based PDF documents into genuine editable Microsoft Word (.docx) files directly in your browser. Selectable text is extracted line by line with zero file uploads to any server.",
     ],
   },
   {
@@ -107,46 +107,38 @@ export const descriptionData: DescriptionBlock[] = [
   {
     heading: "Key Features",
     listData: [
-      "Fast PDF to DOCX conversion directly in your browser",
-      "Text extraction with formatting preservation",
-      "Table and list structure recognition",
-      "Image extraction from PDF documents",
-      "No file size limits - convert large PDFs",
-      "100% free with no watermarks or restrictions",
+      "Real OpenXML Microsoft Word (.docx) generation directly in your browser",
+      "Line-ordered text extraction using PDF.js vertical geometry",
+      "Optional plain text (.txt) export alongside .docx",
+      "Zero server uploads — your PDF never leaves your device",
+      "100% free with no watermarks or registration",
       "Works offline after initial page load",
-      "Compatible with all PDF versions",
     ],
   },
   {
     heading: "When to Use PDF to Word Converter",
     listData: [
-      "Edit text content from PDF documents",
-      "Reuse PDF content in new Word documents",
-      "Extract tables and data for spreadsheets",
-      "Modify contracts, reports, or forms",
-      "Convert scanned PDF documents (OCR)",
-      "Create editable versions of read-only PDFs",
-      "Repurpose PDF content for presentations",
-      "Archive documents in editable format",
+      "Edit text content from PDF documents inside Microsoft Word or Google Docs",
+      "Reuse text from contracts, reports, resumes, and articles",
+      "Create editable .docx versions of selectable-text PDFs",
+      "Repurpose PDF copy quickly for drafts or presentations",
+      "Extract clean plain text (.txt) with zero server upload",
     ],
   },
   {
     heading: "Conversion Tips",
     listData: [
-      "Best results with text-based PDFs (not scanned images)",
-      "Complex layouts may require minor formatting adjustments",
-      "Images are extracted and embedded in Word document",
-      "Tables are converted to Word table format",
-      "Font matching depends on system fonts available",
-      "Review converted document before final use",
-      "Use PDF Editor for minor PDF adjustments first",
-      "Large PDFs may take longer to process",
+      "Best results with selectable-text PDFs (contracts, reports, resumes)",
+      "Scanned image-only PDFs require OCR first (try our OCR Image to Text tool)",
+      "Complex multi-column layouts, embedded images, and tables may need manual adjustment",
+      "Review the converted .docx document in Word or LibreOffice before final sharing",
+      "Uploads up to 10 MB are processed directly in browser memory",
     ],
   },
   {
     heading: "Why Choose Our PDF to Word Converter?",
     blockData: [
-      "Unlike online converters that upload your sensitive documents to unknown servers, our tool processes everything locally in your browser. You get instant conversion with complete privacy protection, no file size limits, and no registration required. Perfect for business documents, legal contracts, and personal files that require confidentiality.",
+      "Unlike cloud converters that upload sensitive documents to third-party servers, our tool parses PDFs and generates genuine OpenXML .docx files entirely inside your browser. Zero uploads, no watermarks, and no signup required — ideal for confidential contracts, reports, and personal files.",
     ],
   },
   {

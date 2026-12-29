@@ -3,8 +3,10 @@
 import "@/styles/media-studio.css";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { MediaSeoPreset, StudioTabId } from "@/lib/media-studio/presets";
+import { detectMediaCapabilities } from "@/lib/media-studio/capabilities";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 const MediaStudioWorkspace = dynamic(() => import("./MediaStudioWorkspace"), {
   ssr: false,
@@ -59,7 +61,19 @@ export function MediaStudioApp({ preset, defaultTab }: MediaStudioAppProps) {
   const [initialFile, setInitialFile] = useState<File | null>(null);
   const [sampleNonce, setSampleNonce] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [capWarning, setCapWarning] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const caps = detectMediaCapabilities();
+    if (caps.warning) {
+      setCapWarning(caps.warning);
+      trackEvent("webcodecs_unsupported", {
+        hasVideoEncoder: caps.hasVideoEncoder,
+        hasAudioEncoder: caps.hasAudioEncoder,
+      });
+    }
+  }, []);
 
   const warmWorkspace = () => {
     void import("./MediaStudioWorkspace");
@@ -119,6 +133,16 @@ export function MediaStudioApp({ preset, defaultTab }: MediaStudioAppProps) {
             </Link>
           </div>
         </div>
+
+        {/* Browser Capability Warning (Firefox Android / Safari < 26) */}
+        {capWarning && (
+          <div
+            role="status"
+            className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <strong>Browser compatibility note:</strong> {capWarning}
+          </div>
+        )}
 
         {/* Workspace Tab Bar */}
         <div

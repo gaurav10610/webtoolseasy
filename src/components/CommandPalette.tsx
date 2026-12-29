@@ -22,11 +22,22 @@ export function openCommandPalette() {
 }
 
 // Redirected / merged tools that shouldn't appear as duplicate entries
+// Note: tools/text-editor is intentionally restored (page-1 Bing earner)
 const EXCLUDED_TOOLS = new Set([
+  "tools/uuid-v1-generator",
+  "tools/uuid-v3-generator",
+  "tools/uuid-v5-generator",
+  "tools/uuid-v7-generator",
+  "tools/guid-generator",
+  "tools/ulid-generator",
+  "tools/base64-decode",
+  "tools/tip-calculator",
+  "tools/fraction-calculator",
+  "tools/bmi-calculator",
+  "tools/calorie-calculator",
   "tools/text-compare",
   "tools/html-to-markdown",
   "tools/mortgage-calculator",
-  "tools/text-editor",
 ]);
 
 // High-intent search synonyms to improve tool discoverability

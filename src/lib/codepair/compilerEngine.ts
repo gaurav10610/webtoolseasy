@@ -1054,7 +1054,7 @@ async function getOrLoadSqlJs(onStatus?: (msg: string) => void) {
   sqlJsLoadingPromise = (async () => {
     const initSqlJs = (await import("sql.js")).default;
     sqlJsModule = await initSqlJs({
-      locateFile: () => "/vendor/sql/sql-wasm.wasm",
+      locateFile: () => "/vendor/sql/sql-wasm.wasm?v=1.17.0",
     });
 
     // Create session database

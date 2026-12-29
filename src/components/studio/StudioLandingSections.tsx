@@ -4,7 +4,7 @@ import { MEDIA_SEO_PRESETS, type MediaSeoPreset } from "@/lib/media-studio/prese
 const CATEGORY_LABELS: Record<MediaSeoPreset["category"], { heading: string; blurb: string }> = {
   compress: {
     heading: "Platform Size & Video Compression Presets",
-    blurb: "Auto-calculated bitrates so your clip lands cleanly under GitHub 10 MB, Discord 20 MB, Gmail/Outlook MIME, and Slack caps.",
+    blurb: "Auto-calculated bitrates so your clip lands cleanly under GitHub 10 MB, Discord 20 MB, Gmail/Outlook 25 MB MIME-safe, and 50 MB portal caps.",
   },
   "trim-crop": {
     heading: "Fast Trim, Mute, Rotate & Social Crop",
@@ -225,13 +225,13 @@ export function StudioLandingSections({
               className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-purple-500/60 dark:border-slate-800 dark:bg-slate-900"
             >
               <span className="text-xs font-semibold text-purple-600 dark:text-purple-400">
-                Encrypted Calls &amp; Screen Share
+                1:1 Wireless Camera Bridge
               </span>
               <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                BeamSuite Peer Rooms &rarr;
+                BeamSuite Camera to OBS &rarr;
               </h3>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Instant 4K60 screen sharing and multi-person DTLS/SRTP video calls with no time limits.
+                Turn your phone camera or screen into a low-latency 1080p OBS Browser Source over encrypted 1:1 WebRTC.
               </p>
             </Link>
             <Link

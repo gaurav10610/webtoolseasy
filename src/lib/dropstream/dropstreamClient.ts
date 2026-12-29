@@ -1,5 +1,7 @@
 import { ConnectionStatus, FileItem, PeerInfo, SignalingMessage, DataChannelMessage } from "./types";
 import { P2PPersistence } from "@/lib/p2p/p2pState";
+import { fetchIceServers, getEnvIceServers } from "@/lib/p2p/iceServers";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 const CHUNK_SIZE = 64 * 1024; // 64 KB
 const MAX_BUFFERED_AMOUNT = 4 * 1024 * 1024; // 4 MB threshold for backpressure
@@ -10,25 +12,8 @@ const DEFAULT_SIGNALING_URL =
 
 const OPFS_STREAM_THRESHOLD_BYTES = 25 * 1024 * 1024; // 25 MB: spill chunks straight to OPFS disk instead of RAM
 
-function buildIceServers(): RTCIceServer[] {
-  const servers: RTCIceServer[] = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" },
-  ];
-  const turnUrl = process.env.NEXT_PUBLIC_TURN_URL;
-  if (turnUrl) {
-    servers.push({
-      urls: turnUrl,
-      username: process.env.NEXT_PUBLIC_TURN_USERNAME,
-      credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
-    });
-  }
-  return servers;
-}
-
 const RTC_CONFIG: RTCConfiguration = {
-  iceServers: buildIceServers(),
+  iceServers: getEnvIceServers(),
 };
 
 export interface DropStreamCallbacks {
@@ -379,7 +364,11 @@ export class DropStreamClient {
     this.cleanupPeerConnection();
     this.isSettingRemoteDescription = false;
 
-    this.pc = new RTCPeerConnection(RTC_CONFIG);
+    const iceServers = await fetchIceServers();
+    this.pc = new RTCPeerConnection({
+      ...RTC_CONFIG,
+      iceServers,
+    });
 
     this.pc.onicecandidate = (event) => {
       if (event.candidate) {
@@ -398,6 +387,7 @@ export class DropStreamClient {
           this.setStatus("reconnecting");
         }
       } else if (this.pc.iceConnectionState === "failed") {
+        trackEvent("p2p_fail", { app: "dropstream", stage: "ice" });
         console.warn("[DropStream WebRTC] ICE connection failed, attempting ICE restart...");
         try {
           this.pc.restartIce();

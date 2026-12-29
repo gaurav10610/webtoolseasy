@@ -12,16 +12,11 @@ interface IpLookupResponse {
 }
 
 function normalizeIp(value?: string | null) {
-  if (!value) {
-    return undefined;
-  }
-
+  if (!value) return undefined;
   const ip = value.split(",")[0]?.trim();
-
-  if (!ip || ip === "::1" || ip === "127.0.0.1") {
-    return undefined;
-  }
-
+  if (!ip || ip === "::1" || ip === "127.0.0.1") return undefined;
+  // Basic IPv4/IPv6 sanity guard against header injection
+  if (!/^[a-fA-F0-9:.]+$/.test(ip)) return undefined;
   return ip;
 }
 
@@ -45,8 +40,17 @@ async function fetchWithTimeout<T>(url: string) {
 export async function GET() {
   const headerStore = await headers();
   const requestIp =
+    normalizeIp(headerStore.get("cf-connecting-ip")) ||
     normalizeIp(headerStore.get("x-forwarded-for")) ||
     normalizeIp(headerStore.get("x-real-ip"));
+
+  const ipapiUrl = requestIp
+    ? `https://ipapi.co/${encodeURIComponent(requestIp)}/json/`
+    : "https://ipapi.co/json/";
+
+  const ipwhoUrl = requestIp
+    ? `https://ipwho.is/${encodeURIComponent(requestIp)}`
+    : "https://ipwho.is/";
 
   try {
     const data = await fetchWithTimeout<{
@@ -58,7 +62,7 @@ export async function GET() {
       longitude?: number;
       org?: string;
       timezone?: string;
-    }>("https://ipapi.co/json/");
+    }>(ipapiUrl);
 
     return NextResponse.json<IpLookupResponse>({
       ip: data.ip || requestIp || "Unavailable",
@@ -79,7 +83,7 @@ export async function GET() {
         country?: string;
         connection?: { isp?: string };
         timezone?: { id?: string };
-      }>("https://ipwho.is/");
+      }>(ipwhoUrl);
 
       return NextResponse.json<IpLookupResponse>({
         ip: data.ip || requestIp || "Unavailable",

@@ -35,8 +35,9 @@ const footerGroups = [
     title: "Media Studio & P2P Suites",
     links: [
       { href: "/", label: "Browser Media Studio (Home)" },
-      { href: "/media", label: "All 28 Media Presets" },
-      { href: "/media/compress-video-for-discord", label: "Discord 9.5 MB Compressor" },
+      { href: "/media", label: "All 30 Media Presets" },
+      { href: "/media/compress-video-for-discord", label: "Discord 19 MB Compressor" },
+      { href: "/media/compress-video-for-github", label: "GitHub 9.5 MB PR Demo" },
       { href: "/media/transcribe-video-to-srt-offline", label: "Whisper AI .SRT Subtitles" },
       { href: "/drop", label: "DropStream (P2P Transfer)" },
       { href: "/beam", label: "BeamSuite (Camera to OBS)" },
@@ -46,23 +47,26 @@ const footerGroups = [
   {
     title: "Popular Web Utilities",
     links: [
-      { href: "/tools", label: "All 100+ Client-Side Tools" },
-      { href: "/tools/category/dev-tools", label: "Developer & JSON Tools" },
-      { href: "/tools/category/pdf-tools", label: "Private PDF Suite" },
-      { href: "/tools/category/image-tools", label: "Image Compress & Crop" },
-      { href: "/tools/video-compressor", label: "Video Compressor" },
-      { href: "/tools/video-editor", label: "Video Trimmer & Editor" },
+      { href: "/tools", label: "All Client-Side Tools" },
+      { href: "/tools/webcam-recorder", label: "Webcam Recorder" },
+      { href: "/tools/audio-recorder", label: "Voice & Audio Recorder" },
+      { href: "/tools/jwt-decoder", label: "JWT & JWKS Debugger" },
+      { href: "/tools/sql-practice-editor", label: "SQL & DuckDB-WASM Lab" },
+      { href: "/tools/pdf-to-word", label: "PDF to Word (.docx)" },
+      { href: "/tools/text-editor", label: "Plain Text Editor" },
       { href: "/s", label: "Decrypt .wte / Share Link" },
     ],
   },
   {
-    title: "Architecture & Guides",
+    title: "Trust, Docs & Legal",
     links: [
-      { href: "/blog", label: "All Engineering Guides" },
-      { href: "/blog/offline-web-tools-guide", label: "Zero-Cloud Architecture" },
-      { href: "/blog/secure-password-generation-guide", label: "Client-Side Cryptography" },
-      { href: "/blog/privacy-first-pdf-tools-guide", label: "Private Document Security" },
-      { href: "/blog/private-image-compression-guide", label: "In-Browser Media Processing" },
+      { href: "/blog", label: "Engineering Guides" },
+      { href: "/about", label: "About & Mission" },
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/terms", label: "Terms of Use" },
+      { href: "/contact", label: "Contact & Support" },
+      { href: "/abuse", label: "Abuse & DMCA Takedown" },
+      { href: "https://github.com/gaurav10610/webtoolseasy", label: "GitHub (MIT Open Source)" },
     ],
   },
 ];
@@ -168,7 +172,7 @@ export function SiteFooter() {
             © {currentYear} WebToolsEasy. Built with privacy-first zero-cloud architecture.
           </p>
           <p className="text-[11px] text-slate-400">
-            Direct P2P WebRTC mesh • Microsecond browser latency • No cookies or logins required.
+            Zero file uploads • No account required • Aggregate analytics disclosed in Privacy Policy.
           </p>
         </div>
       </div>

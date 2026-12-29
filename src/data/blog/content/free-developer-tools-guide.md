@@ -156,8 +156,7 @@ flowchart LR
     style E fill:#e3f2fd
 ```
 
-[Use Base64 Encoder →](https://webtoolseasy.com/tools/base64-encode)
-[Use Base64 Decoder →](https://webtoolseasy.com/tools/base64-decode)
+[Use Base64 Encoder & Decoder →](https://webtoolseasy.com/tools/base64-encode)
 
 ### URL Encoder/Decoder
 
@@ -303,12 +302,12 @@ Generate unique identifiers locally:
 
 | Version  | Use Case         | Tool                                                        |
 | -------- | ---------------- | ----------------------------------------------------------- |
-| **v1**   | Time-based       | [UUID v1](https://webtoolseasy.com/tools/uuid-v1-generator) |
+| **v1**   | Time-based       | [UUID Suite](https://webtoolseasy.com/tools/uuid-v4-generator) |
 | **v4**   | Random           | [UUID v4](https://webtoolseasy.com/tools/uuid-v4-generator) |
-| **v5**   | Name-based       | [UUID v5](https://webtoolseasy.com/tools/uuid-v5-generator) |
-| **v7**   | Time-ordered     | [UUID v7](https://webtoolseasy.com/tools/uuid-v7-generator) |
-| **ULID** | Sortable         | [ULID](https://webtoolseasy.com/tools/ulid-generator)       |
-| **GUID** | Microsoft format | [GUID](https://webtoolseasy.com/tools/guid-generator)       |
+| **v5**   | Name-based       | [UUID Suite](https://webtoolseasy.com/tools/uuid-v4-generator) |
+| **v7**   | Time-ordered     | [UUID Suite](https://webtoolseasy.com/tools/uuid-v4-generator) |
+| **ULID** | Sortable         | [UUID Suite](https://webtoolseasy.com/tools/uuid-v4-generator) |
+| **GUID** | Microsoft format | [UUID Suite](https://webtoolseasy.com/tools/uuid-v4-generator) |
 
 ## Data Conversion Tools
 
@@ -340,7 +339,7 @@ flowchart TD
 | ---------------- | --------------- | --------------------------------------------------------------------- |
 | Markdown Editor  | Write & preview | [Use Tool](https://webtoolseasy.com/tools/markdown-editor)            |
 | Markdown to HTML | Convert format  | [Use Tool](https://webtoolseasy.com/tools/markdown-to-html-converter) |
-| HTML to Markdown | Reverse convert | [Use Tool](https://webtoolseasy.com/tools/html-to-markdown)           |
+| HTML to Markdown | Reverse convert | [Use Tool](https://webtoolseasy.com/tools/markdown-to-html-converter) |
 
 ## Utility Tools
 
