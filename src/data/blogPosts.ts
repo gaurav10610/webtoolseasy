@@ -11,6 +11,7 @@ import { blogConfig as freeDeveloperToolsGuide } from "./blog/config/free-develo
 import { blogConfig as freeImageEditingToolsGuide } from "./blog/config/free-image-editing-tools-guide";
 import { blogConfig as textWritingToolsGuide } from "./blog/config/text-writing-tools-guide";
 import { blogConfig as freeCalculatorToolsGuide } from "./blog/config/free-calculator-tools-guide";
+import { blogConfig as webcodecsBenchmarksGuide } from "./blog/config/webcodecs-video-compression-benchmarks";
 
 export const blogPosts: Record<BlogIds, BlogNavigationConfig> = {
   [BlogIds.DECODING_JWT_COMPREHENSIVE_GUIDE]: {
@@ -156,6 +157,18 @@ export const blogPosts: Record<BlogIds, BlogNavigationConfig> = {
     author: freeCalculatorToolsGuide.author,
     readingTimeMinutes: freeCalculatorToolsGuide.readingTimeMinutes,
     isFeatured: freeCalculatorToolsGuide.isFeatured,
+  },
+  [BlogIds.WEBCODECS_VIDEO_COMPRESSION_BENCHMARKS]: {
+    blogId: webcodecsBenchmarksGuide.blogId,
+    title: webcodecsBenchmarksGuide.title,
+    slug: webcodecsBenchmarksGuide.slug,
+    category: webcodecsBenchmarksGuide.category,
+    excerpt: webcodecsBenchmarksGuide.excerpt,
+    publishedAt: webcodecsBenchmarksGuide.publishedAt,
+    updatedAt: webcodecsBenchmarksGuide.updatedAt,
+    author: webcodecsBenchmarksGuide.author,
+    readingTimeMinutes: webcodecsBenchmarksGuide.readingTimeMinutes,
+    isFeatured: webcodecsBenchmarksGuide.isFeatured,
   },
 };
 
