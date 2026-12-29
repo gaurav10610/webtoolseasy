@@ -23,6 +23,7 @@ export enum BlogIds {
   FREE_IMAGE_EDITING_TOOLS_GUIDE = "free-image-editing-tools-guide",
   TEXT_WRITING_TOOLS_GUIDE = "text-writing-tools-guide",
   FREE_CALCULATOR_TOOLS_GUIDE = "free-calculator-tools-guide",
+  WEBCODECS_VIDEO_COMPRESSION_BENCHMARKS = "webcodecs-video-compression-benchmarks",
 }
 
 export interface BlogAuthor {
